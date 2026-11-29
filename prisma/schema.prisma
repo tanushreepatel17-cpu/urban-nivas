@@ -1,0 +1,549 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RoleType {
+  USER
+  MODERATOR
+  SUPPORT
+  ADMIN
+}
+
+enum ListingKind {
+  PROPERTY_OFFER
+  PROPERTY_REQUIREMENT
+  SERVICE_OFFER
+  SERVICE_REQUIREMENT
+}
+
+enum ListingIntent {
+  RENT
+  SALE
+  BUY
+  SERVICE
+}
+
+enum ListingStatus {
+  DRAFT
+  SUBMITTED
+  PENDING_MODERATION
+  ACTIVE
+  PAUSED
+  EXPIRED
+  CLOSED
+  REJECTED
+}
+
+enum AdvertiserRole {
+  OWNER
+  BROKER
+  BUILDER
+  INDEPENDENT_PROVIDER
+  SEEKER
+}
+
+enum VerificationType {
+  MOBILE_OTP
+  IDENTITY
+  OWNERSHIP_EVIDENCE
+  MEDIA_CHECK
+  BUSINESS_CREDENTIALS
+}
+
+enum VerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ContactRequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+enum ReportStatus {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED
+  DISMISSED
+}
+
+model User {
+  id                  String               @id @default(cuid())
+  name                String
+  phone               String               @unique
+  email               String?              @unique
+  preferredLanguage   String               @default("en") // "en" | "hi"
+  mobileVerified      Boolean              @default(false)
+  isSuspended         Boolean              @default(false)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+
+  roles               UserRole[]
+  professionalProfile ProfessionalProfile?
+  listings            Listing[]
+  verifications       VerificationRequest[]
+  favorites           Favorite[]
+  savedSearches       SavedSearch[]
+  sentContactRequests ContactRequest[]     @relation("ContactRequester")
+  conversations       ConversationMember[]
+  messages            Message[]
+  reportsFiled        Report[]             @relation("Reporter")
+  quotations          Quotation[]          @relation("ProviderQuotations")
+  visitRequests       VisitRequest[]       @relation("VisitSeeker")
+  reviewsGiven        Review[]             @relation("ReviewAuthor")
+  notifications       Notification[]
+  auditLogs           AuditLog[]           @relation("ActorAuditLogs")
+}
+
+model UserRole {
+  id        String   @id @default(cuid())
+  userId    String
+  role      RoleType @default(USER)
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, role])
+}
+
+model ProfessionalProfile {
+  id              String                  @id @default(cuid())
+  userId          String                  @unique
+  businessName    String
+  slug            String                  @unique
+  headline        String?
+  bio             String?
+  specialties     String[]
+  indicativeRate  String?
+  credentials     String?
+  experienceYears Int?
+  serviceRadiusKm Int                     @default(15)
+  primaryCityId   String?
+  isVerifiedBiz   Boolean                 @default(false)
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @updatedAt
+
+  user            User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  primaryCity     City?                   @relation(fields: [primaryCityId], references: [id])
+  portfolioItems  ProviderPortfolioItem[]
+}
+
+model ProviderPortfolioItem {
+  id          String              @id @default(cuid())
+  profileId   String
+  title       String
+  category    String
+  location    String
+  year        String?
+  scopeNote   String?
+  imageUrl    String?
+  createdAt   DateTime            @default(now())
+
+  profile     ProfessionalProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+}
+
+model City {
+  id                   String                @id @default(cuid())
+  name                 String
+  nameHi               String?
+  slug                 String                @unique
+  state                String
+  isActive             Boolean               @default(true)
+
+  localities           Locality[]
+  listings             Listing[]
+  professionalProfiles ProfessionalProfile[]
+}
+
+model Locality {
+  id        String    @id @default(cuid())
+  cityId    String
+  name      String
+  nameHi    String?
+  slug      String
+  latitude  Float?
+  longitude Float?
+
+  city      City      @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  listings  Listing[]
+
+  @@unique([cityId, slug])
+}
+
+model Category {
+  id          String          @id @default(cuid())
+  name        String
+  nameHi      String?
+  slug        String          @unique
+  group       String          // "RENTAL" | "SALE" | "SERVICE"
+  icon        String?
+  isActive    Boolean         @default(true)
+
+  fields      CategoryField[]
+  listings    Listing[]
+}
+
+model CategoryField {
+  id         String   @id @default(cuid())
+  categoryId String
+  key        String
+  label      String
+  labelHi    String?
+  fieldType  String   // "number" | "select" | "boolean" | "text"
+  required   Boolean  @default(false)
+  options    Json?
+
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([categoryId, key])
+}
+
+model Listing {
+  id              String           @id @default(cuid())
+  ownerId         String
+  kind            ListingKind
+  intent          ListingIntent
+  advertiserRole  AdvertiserRole
+  categoryId      String
+  cityId          String
+  localityId      String?
+  title           String
+  description     String
+  status          ListingStatus    @default(PENDING_MODERATION)
+  closureReason   String?          // "sold" | "rented" | "fulfilled" | "withdrawn"
+  rejectionReason String?
+  approxLat       Float?
+  approxLng       Float?
+  exactAddress    String?
+  showExactAddr   Boolean          @default(false)
+  allowCall       Boolean          @default(false)
+  allowWhatsApp   Boolean          @default(false)
+  lastConfirmedAt DateTime?
+  expiresAt       DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  owner           User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  category        Category         @relation(fields: [categoryId], references: [id])
+  city            City             @relation(fields: [cityId], references: [id])
+  locality        Locality?        @relation(fields: [localityId], references: [id])
+
+  propertyDetail    PropertyDetail?
+  serviceDetail     ServiceDetail?
+  requirementDetail RequirementDetail?
+  media             ListingMedia[]
+  statusHistory     ListingStatusHistory[]
+  favorites         Favorite[]
+  contactRequests   ContactRequest[]
+  conversations     Conversation[]
+  quotations        Quotation[]
+  visitRequests     VisitRequest[]
+  reports           Report[]
+
+  @@index([status, kind, intent, cityId])
+  @@index([categoryId, status])
+  @@index([createdAt])
+}
+
+model PropertyDetail {
+  id               String   @id @default(cuid())
+  listingId        String   @unique
+  priceMinor       BigInt   // Stored in INR (or minor unit consistently)
+  pricePeriod      String   // "MONTHLY" | "TOTAL"
+  depositAmount    BigInt?
+  maintenanceFee   BigInt?
+  brokerageTerms   String?
+  areaValue        Float?
+  areaUnit         String?  // "sqft" | "sqyd" | "sqm"
+  bhk              Int?
+  bathrooms        Int?
+  furnishing       String?  // "UNFURNISHED" | "SEMI_FURNISHED" | "FURNISHED"
+  floorNumber      Int?
+  totalFloors      Int?
+  parkingAvailable Boolean?
+  availableFrom    DateTime?
+  reraNumber       String?
+  amenities        String[]
+
+  listing          Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+}
+
+model ServiceDetail {
+  id              String   @id @default(cuid())
+  listingId       String   @unique
+  indicativePrice BigInt?
+  pricingUnit     String?  // "PER_SQFT" | "PER_VISIT" | "QUOTE_ON_REQUEST"
+  serviceRadiusKm Int      @default(15)
+  experienceYears Int?
+  availability    String?
+  credentials     String?
+
+  listing         Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+}
+
+model RequirementDetail {
+  id               String   @id @default(cuid())
+  listingId        String   @unique
+  budgetMin        BigInt?
+  budgetMax        BigInt?
+  preferredBhk     Int?
+  preferredAreaMin Float?
+  areaUnit         String?
+  furnishingPref   String?
+  timeline         String?  // "IMMEDIATE" | "WITHIN_30_DAYS" | "FLEXIBLE"
+  radiusKm         Int      @default(10)
+  quotationPref    String?
+
+  listing          Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+}
+
+model ListingMedia {
+  id        String   @id @default(cuid())
+  listingId String
+  url       String
+  mediaType String   @default("IMAGE") // "IMAGE" | "VIDEO"
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+}
+
+model ListingStatusHistory {
+  id         String        @id @default(cuid())
+  listingId  String
+  fromStatus ListingStatus?
+  toStatus   ListingStatus
+  reason     String?
+  actorId    String?
+  createdAt  DateTime      @default(now())
+
+  listing    Listing       @relation(fields: [listingId], references: [id], onDelete: Cascade)
+}
+
+model VerificationRequest {
+  id          String             @id @default(cuid())
+  userId      String
+  type        VerificationType
+  status      VerificationStatus @default(PENDING)
+  evidenceRef String?
+  notes       String?
+  reviewedBy  String?
+  reviewedAt  DateTime?
+  createdAt   DateTime           @default(now())
+
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  listingId String
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, listingId])
+}
+
+model SavedSearch {
+  id        String   @id @default(cuid())
+  userId    String
+  label     String
+  filters   Json
+  alertOn   Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ContactRequest {
+  id          String               @id @default(cuid())
+  listingId   String
+  requesterId String
+  status      ContactRequestStatus @default(PENDING)
+  message     String?
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  listing     Listing              @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  requester   User                 @relation("ContactRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+
+  @@unique([listingId, requesterId])
+}
+
+model Conversation {
+  id        String               @id @default(cuid())
+  listingId String?
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+
+  listing   Listing?             @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  members   ConversationMember[]
+  messages  Message[]
+}
+
+model ConversationMember {
+  id             String       @id @default(cuid())
+  conversationId String
+  userId         String
+  joinedAt       DateTime     @default(now())
+
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  senderId       String
+  body           String
+  createdAt      DateTime     @default(now())
+
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+}
+
+model Quotation {
+  id            String          @id @default(cuid())
+  listingId     String          // Service requirement listing
+  providerId    String
+  totalAmount   BigInt
+  timelineText  String
+  warrantyText  String?
+  terms         String?
+  validUntil    DateTime?
+  status        String          @default("SUBMITTED") // "SUBMITTED" | "SHORTLISTED" | "PREFERRED" | "WITHDRAWN"
+  createdAt     DateTime        @default(now())
+
+  listing       Listing         @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  provider      User            @relation("ProviderQuotations", fields: [providerId], references: [id], onDelete: Cascade)
+  items         QuotationItem[]
+}
+
+model QuotationItem {
+  id          String    @id @default(cuid())
+  quotationId String
+  scopeItem   String
+  material    String?
+  amount      BigInt
+
+  quotation   Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+}
+
+model AvailabilitySlot {
+  id        String   @id @default(cuid())
+  ownerId   String
+  startAt   DateTime
+  endAt     DateTime
+  isBooked  Boolean  @default(false)
+}
+
+model VisitRequest {
+  id        String   @id @default(cuid())
+  listingId String
+  seekerId  String
+  slotStart DateTime
+  slotEnd   DateTime
+  status    String   @default("REQUESTED") // "REQUESTED" | "ACCEPTED" | "RESCHEDULED" | "CANCELLED"
+  createdAt DateTime @default(now())
+
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  seeker    User     @relation("VisitSeeker", fields: [seekerId], references: [id], onDelete: Cascade)
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  authorId   String
+  targetId   String
+  rating     Int
+  comment    String
+  isVerified Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  author     User     @relation("ReviewAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+}
+
+model Report {
+  id         String       @id @default(cuid())
+  listingId  String?
+  reporterId String
+  reasonCode String
+  details    String?
+  status     ReportStatus @default(OPEN)
+  createdAt  DateTime     @default(now())
+
+  listing    Listing?     @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  reporter   User         @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  body      String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String
+  action    String
+  entity    String
+  entityId  String
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  actor     User     @relation("ActorAuditLogs", fields: [actorId], references: [id], onDelete: Cascade)
+}
+
+model OtpChallenge {
+  id         String   @id @default(cuid())
+  phone      String
+  codeHash   String
+  attempts   Int      @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime @default(now())
+
+  @@index([phone, createdAt])
+}
+
+model PromotionOrder {
+  id             String   @id @default(cuid())
+  userId         String
+  listingId      String?
+  planCode       String
+  amountInr      Int
+  idempotencyKey String   @unique
+  status         String   @default("PENDING_PAYMENT") // "PENDING_PAYMENT" | "ACTIVE" | "EXPIRED" | "REFUNDED"
+  startsAt       DateTime?
+  endsAt         DateTime?
+  createdAt      DateTime @default(now())
+
+  @@index([userId, status])
+}
+
+model Subscription {
+  id             String   @id @default(cuid())
+  userId         String
+  planCode       String   // "PRO_PROFILE" | "BROKER_MONTHLY" | "BUILDER_MONTHLY"
+  amountInr      Int
+  status         String   @default("PENDING_PAYMENT") // "PENDING_PAYMENT" | "ACTIVE" | "CANCELLED" | "EXPIRED"
+  currentPeriodEnd DateTime?
+  createdAt      DateTime @default(now())
+
+  @@index([userId, status])
+}
