@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
+  BadgeCheck,
   CheckCircle2,
   Clock,
   Heart,
@@ -17,7 +18,16 @@ import {
 import { MarketplaceItem } from "@/lib/marketplace";
 import { useMarketplace } from "@/components/MarketplaceContext";
 
-type DashTab = "listings" | "contacts" | "visits" | "messages" | "favorites" | "alerts";
+type DashTab = "listings" | "contacts" | "visits" | "messages" | "favorites" | "alerts" | "verifications";
+
+interface VerificationItem {
+  id: string;
+  type: "IDENTITY" | "OWNERSHIP_EVIDENCE" | "BUSINESS_CREDENTIALS";
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  evidenceRef: string | null;
+  notes: string | null;
+  createdAt: string;
+}
 
 interface SavedSearchItem {
   id: string;
@@ -90,6 +100,10 @@ function DashboardContent() {
   const [incomingVisits, setIncomingVisits] = useState<VisitItem[]>([]);
   const [outgoingVisits, setOutgoingVisits] = useState<VisitItem[]>([]);
   const [savedSearches, setSavedSearches] = useState<SavedSearchItem[]>([]);
+  const [verifications, setVerifications] = useState<VerificationItem[]>([]);
+  const [verifType, setVerifType] = useState<VerificationItem["type"]>("IDENTITY");
+  const [verifRef, setVerifRef] = useState("");
+  const [verifNotes, setVerifNotes] = useState("");
   const [loading, setLoading] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -99,16 +113,17 @@ function DashboardContent() {
     if (!currentUser) return;
     setErrorMsg(null);
     try {
-      const [lRes, cRes, convRes, fRes, vRes, sRes] = await Promise.all([
+      const [lRes, cRes, convRes, fRes, vRes, sRes, verRes] = await Promise.all([
         fetch("/api/listings/mine", { cache: "no-store" }),
         fetch("/api/contact-requests", { cache: "no-store" }),
         fetch("/api/conversations", { cache: "no-store" }),
         fetch("/api/favorites", { cache: "no-store" }),
         fetch("/api/visits", { cache: "no-store" }),
         fetch("/api/saved-searches", { cache: "no-store" }),
+        fetch("/api/verifications", { cache: "no-store" }),
       ]);
 
-      const anyServerError = [lRes, cRes, convRes, fRes, vRes, sRes].some(
+      const anyServerError = [lRes, cRes, convRes, fRes, vRes, sRes, verRes].some(
         (r) => !r.ok && r.status !== 401
       );
       if (anyServerError) {
@@ -141,6 +156,10 @@ function DashboardContent() {
         const data = await sRes.json();
         setSavedSearches(data.savedSearches ?? []);
       }
+      if (verRes.ok) {
+        const data = await verRes.json();
+        setVerifications(data.requests ?? []);
+      }
     } catch {
       setErrorMsg("Network error loading dashboard data.");
     }
@@ -156,10 +175,11 @@ function DashboardContent() {
       fetch("/api/favorites", { cache: "no-store" }),
       fetch("/api/visits", { cache: "no-store" }),
       fetch("/api/saved-searches", { cache: "no-store" }),
+      fetch("/api/verifications", { cache: "no-store" }),
     ])
-      .then(async ([lRes, cRes, convRes, fRes, vRes, sRes]) => {
+      .then(async ([lRes, cRes, convRes, fRes, vRes, sRes, verRes]) => {
         if (!active) return;
-        const anyServerError = [lRes, cRes, convRes, fRes, vRes, sRes].some(
+        const anyServerError = [lRes, cRes, convRes, fRes, vRes, sRes, verRes].some(
           (r) => !r.ok && r.status !== 401
         );
         if (anyServerError) {
@@ -168,13 +188,14 @@ function DashboardContent() {
           setErrorMsg(null);
         }
 
-        const [lData, cData, convData, fData, vData, sData] = await Promise.all([
+        const [lData, cData, convData, fData, vData, sData, verData] = await Promise.all([
           lRes.ok ? lRes.json() : null,
           cRes.ok ? cRes.json() : null,
           convRes.ok ? convRes.json() : null,
           fRes.ok ? fRes.json() : null,
           vRes.ok ? vRes.json() : null,
           sRes.ok ? sRes.json() : null,
+          verRes.ok ? verRes.json() : null,
         ]);
         if (!active) return;
         if (lData) setMyListings(lData.listings ?? []);
@@ -189,6 +210,7 @@ function DashboardContent() {
           setOutgoingVisits(vData.outgoing ?? []);
         }
         if (sData) setSavedSearches(sData.savedSearches ?? []);
+        if (verData) setVerifications(verData.requests ?? []);
       })
       .catch(() => {
         if (active) setErrorMsg("Network error loading dashboard.");
@@ -377,6 +399,7 @@ function DashboardContent() {
               { id: "messages", label: `Messages (${conversations.length})` },
               { id: "favorites", label: `Saved (${favorites.length})` },
               { id: "alerts", label: `Alerts (${savedSearches.length})` },
+              { id: "verifications", label: `Verifications (${verifications.length})` },
             ] as { id: DashTab; label: string }[]
           ).map((item) => (
             <button
@@ -829,6 +852,124 @@ function DashboardContent() {
               </div>
             ))
           )}
+        </div>
+      )}
+      {tab === "verifications" && (
+        <div className="mt-6 grid gap-6 md:grid-cols-2">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const ok = await runDashboardMutation(
+                () =>
+                  fetch("/api/verifications", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      type: verifType,
+                      evidenceRef: verifRef,
+                      notes: verifNotes,
+                    }),
+                  }),
+                "Verification request submitted for moderator review."
+              );
+              if (ok) {
+                setVerifRef("");
+                setVerifNotes("");
+              }
+            }}
+            className="space-y-3.5 rounded-2xl border border-[var(--border-warm)] bg-[var(--surface)] p-5 text-xs"
+          >
+            <div className="flex items-center gap-2 text-sm font-bold text-[var(--espresso)]">
+              <BadgeCheck className="h-4 w-4 text-[var(--terracotta)]" />
+              Request Account Verification Badge
+            </div>
+            <p className="text-[11px] text-[var(--muted-foreground)]">
+              Badges are never sold. Do not paste full Aadhaar/PAN numbers — share only a masked reference or document summary for human review.
+            </p>
+            <div>
+              <label className="block font-semibold text-[var(--foreground)]">
+                Verification Type
+              </label>
+              <select
+                value={verifType}
+                onChange={(e) => setVerifType(e.target.value as VerificationItem["type"])}
+                className="mt-1 w-full rounded-xl border border-[var(--border-warm)] bg-[var(--background)] px-3 py-2 text-xs"
+              >
+                <option value="IDENTITY">Identity Check</option>
+                <option value="OWNERSHIP_EVIDENCE">Property Ownership Evidence</option>
+                <option value="BUSINESS_CREDENTIALS">Business / Studio Credentials</option>
+              </select>
+            </div>
+            <div>
+              <label className="block font-semibold text-[var(--foreground)]">
+                Document Summary / Masked Reference
+              </label>
+              <input
+                type="text"
+                value={verifRef}
+                onChange={(e) => setVerifRef(e.target.value)}
+                placeholder="e.g., Registry Deed #2024/IND or GST Trade Cert (masked)"
+                className="mt-1 w-full rounded-xl border border-[var(--border-warm)] bg-[var(--background)] px-3 py-2 text-xs"
+                required
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-[var(--foreground)]">
+                Notes for Reviewer (Optional)
+              </label>
+              <textarea
+                rows={2}
+                value={verifNotes}
+                onChange={(e) => setVerifNotes(e.target.value)}
+                placeholder="Any context for verification review..."
+                className="mt-1 w-full rounded-xl border border-[var(--border-warm)] bg-[var(--background)] px-3 py-2 text-xs"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={actionBusy}
+              className="w-full rounded-xl bg-[var(--espresso)] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[var(--terracotta)] disabled:opacity-60"
+            >
+              Submit for Verification
+            </button>
+          </form>
+
+          <div className="space-y-3">
+            <h2 className="text-sm font-bold text-[var(--foreground)]">
+              Your Verification Status
+            </h2>
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs">
+              <div className="font-bold text-emerald-800">Mobile OTP Verified</div>
+              <div className="text-emerald-700">Active on your account</div>
+            </div>
+            {verifications.map((req) => (
+              <div
+                key={req.id}
+                className="rounded-2xl border border-[var(--border-warm)] bg-[var(--surface)] p-4 text-xs"
+              >
+                <div className="flex items-center justify-between gap-2 font-bold">
+                  <span>{req.type.replaceAll("_", " ")}</span>
+                  <span
+                    className={`rounded-md px-2 py-0.5 text-[10px] ${
+                      req.status === "APPROVED"
+                        ? "bg-emerald-50 text-emerald-700"
+                        : req.status === "REJECTED"
+                        ? "bg-red-50 text-red-700"
+                        : "bg-amber-50 text-amber-800"
+                    }`}
+                  >
+                    {req.status}
+                  </span>
+                </div>
+                {req.evidenceRef && (
+                  <p className="mt-1 text-[var(--muted-foreground)]">{req.evidenceRef}</p>
+                )}
+                {req.notes && (
+                  <p className="mt-1 text-[11px] text-[var(--muted-foreground)]">{req.notes}</p>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>

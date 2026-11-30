@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import {
+  BadgeCheck,
   Check,
   FileWarning,
   Layers,
@@ -13,7 +14,7 @@ import {
 } from "lucide-react";
 import { CATEGORIES, CITIES } from "@/lib/marketplace";
 
-type AdminTab = "moderation" | "reports" | "users" | "taxonomy" | "audit";
+type AdminTab = "moderation" | "reports" | "verifications" | "users" | "taxonomy" | "audit";
 
 interface QueueEntry {
   id: string;
@@ -62,6 +63,20 @@ interface AdminUserEntry {
   createdAt: string;
 }
 
+interface AdminVerificationEntry {
+  id: string;
+  type: string;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  evidenceRef: string | null;
+  notes: string | null;
+  user: {
+    id: string;
+    name: string;
+    phoneMasked: string;
+    mobileVerified: boolean;
+  };
+}
+
 const PREVIEW_QUEUE: QueueEntry[] = [
   {
     id: "mod-101",
@@ -97,6 +112,7 @@ export default function AdminModerationPage() {
   const [queue, setQueue] = useState<QueueEntry[]>(PREVIEW_QUEUE);
   const [reports, setReports] = useState<ReportEntry[]>(PREVIEW_REPORTS);
   const [users, setUsers] = useState<AdminUserEntry[]>([]);
+  const [verifications, setVerifications] = useState<AdminVerificationEntry[]>([]);
   const [metrics, setMetrics] = useState<OverviewMetrics | null>(null);
   const [auditLogs, setAuditLogs] = useState<AuditEntry[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
@@ -110,21 +126,24 @@ export default function AdminModerationPage() {
       fetch("/api/admin/overview", { cache: "no-store" }),
       fetch("/api/admin/reports", { cache: "no-store" }),
       fetch("/api/admin/users", { cache: "no-store" }),
+      fetch("/api/admin/verifications", { cache: "no-store" }),
     ])
-      .then(async ([mRes, oRes, rRes, uRes]) => {
+      .then(async ([mRes, oRes, rRes, uRes, vRes]) => {
         if (!active) return;
         if (mRes.status === 401 || mRes.status === 403) {
           setMode("unauthorized");
           setQueue([]);
           setReports([]);
           setUsers([]);
+          setVerifications([]);
           return;
         }
-        const [mData, oData, rData, uData] = await Promise.all([
+        const [mData, oData, rData, uData, vData] = await Promise.all([
           mRes.ok ? mRes.json() : null,
           oRes.ok ? oRes.json() : null,
           rRes.ok ? rRes.json() : null,
           uRes.ok ? uRes.json() : null,
+          vRes.ok ? vRes.json() : null,
         ]);
         if (!active) return;
         if (mData?.source === "postgresql") {
@@ -140,6 +159,9 @@ export default function AdminModerationPage() {
         }
         if (uData?.users) {
           setUsers(uData.users);
+        }
+        if (vData?.requests) {
+          setVerifications(vData.requests);
         }
       })
       .catch(() => {});
@@ -242,6 +264,38 @@ export default function AdminModerationPage() {
     }
   };
 
+  const handleVerificationDecision = async (
+    requestId: string,
+    decision: "APPROVE" | "REJECT"
+  ) => {
+    setNotice(null);
+    if (mode !== "live") {
+      setNotice("Connect PostgreSQL & sign in as ADMIN/MODERATOR to review verifications.");
+      return;
+    }
+    try {
+      const res = await fetch("/api/admin/verifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ requestId, decision }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setNotice(data.error ?? "Failed to update verification request.");
+        return;
+      }
+      setVerifications((prev) =>
+        prev.map((v) =>
+          v.id === requestId
+            ? { ...v, status: decision === "APPROVE" ? "APPROVED" : "REJECTED" }
+            : v
+        )
+      );
+    } catch {
+      setNotice("Network error updating verification request.");
+    }
+  };
+
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const filteredQueue = queue.filter((entry) =>
     !normalizedQuery
@@ -263,6 +317,13 @@ export default function AdminModerationPage() {
       : u.name.toLowerCase().includes(normalizedQuery) ||
         u.phoneMasked.toLowerCase().includes(normalizedQuery) ||
         u.roles.some((r) => r.toLowerCase().includes(normalizedQuery))
+  );
+  const filteredVerifications = verifications.filter((v) =>
+    !normalizedQuery
+      ? true
+      : v.user.name.toLowerCase().includes(normalizedQuery) ||
+        v.type.toLowerCase().includes(normalizedQuery) ||
+        (v.evidenceRef?.toLowerCase().includes(normalizedQuery) ?? false)
   );
 
   return (
@@ -345,6 +406,7 @@ export default function AdminModerationPage() {
             [
               { id: "moderation", label: `Moderation Queue (${filteredQueue.length})` },
               { id: "reports", label: `Abuse Reports (${filteredReports.length})` },
+              { id: "verifications", label: `Verifications (${filteredVerifications.length})` },
               { id: "users", label: `Users & Roles (${filteredUsers.length})` },
               { id: "taxonomy", label: "Cities & Categories" },
               { id: "audit", label: `Audit Logs (${auditLogs.length})` },
@@ -500,6 +562,74 @@ export default function AdminModerationPage() {
                     {rep.status}
                   </span>
                 )}
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {tab === "verifications" && (
+        <div className="mt-6 space-y-4">
+          {filteredVerifications.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-[var(--border-warm)] bg-[var(--surface)] p-8 text-center text-sm text-[var(--muted-foreground)]">
+              No verification requests awaiting review.
+            </div>
+          ) : (
+            filteredVerifications.map((ver) => (
+              <div
+                key={ver.id}
+                className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--border-warm)] bg-[var(--surface)] p-5 sm:flex-row sm:items-center"
+              >
+                <div>
+                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--terracotta)]">
+                    <BadgeCheck className="h-3.5 w-3.5" />
+                    {ver.type.replaceAll("_", " ")} • {ver.status}
+                  </div>
+                  <h2 className="mt-1 text-base font-bold text-[var(--foreground)]">
+                    {ver.user.name} ({ver.user.phoneMasked})
+                  </h2>
+                  {ver.evidenceRef && (
+                    <p className="mt-0.5 text-xs text-[var(--foreground)]">
+                      Reference: {ver.evidenceRef}
+                    </p>
+                  )}
+                  {ver.notes && (
+                    <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">{ver.notes}</p>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {ver.status === "PENDING" ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleVerificationDecision(ver.id, "APPROVE")}
+                        className="inline-flex items-center gap-1 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                        Approve Badge
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleVerificationDecision(ver.id, "REJECT")}
+                        className="inline-flex items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-100"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                        Reject
+                      </button>
+                    </>
+                  ) : (
+                    <span
+                      className={`rounded-md px-3 py-1 text-xs font-bold ${
+                        ver.status === "APPROVED"
+                          ? "bg-emerald-50 text-emerald-700"
+                          : "bg-red-50 text-red-700"
+                      }`}
+                    >
+                      {ver.status}
+                    </span>
+                  )}
+                </div>
               </div>
             ))
           )}
