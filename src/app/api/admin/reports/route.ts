@@ -75,7 +75,7 @@ export async function PATCH(request: Request) {
     });
 
     return report;
-  });
+  }, { maxWait: 10000, timeout: 15000 });
 
   return NextResponse.json({ report: updated });
 }

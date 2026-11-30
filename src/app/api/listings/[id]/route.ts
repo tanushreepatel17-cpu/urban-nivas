@@ -105,7 +105,7 @@ export async function PATCH(
     });
 
     return item;
-  });
+  }, { maxWait: 10000, timeout: 15000 });
 
   return NextResponse.json({ id: updated.id, status: updated.status });
 }

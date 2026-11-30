@@ -199,88 +199,84 @@ export async function POST(request: Request) {
         ? `Submitted with signals: ${signals.map((s) => s.code).join(", ")}`
         : "Submitted by verified user";
 
-    const created = await prisma.$transaction(async (tx) => {
-      const listing = await tx.listing.create({
-        data: {
-          ownerId: user.id,
-          kind,
-          intent,
-          advertiserRole,
-          categoryId: category.id,
-          cityId: city.id,
-          localityId,
-          title: safeTitle,
-          description: safeDescription,
-          status: ListingStatus.PENDING_MODERATION,
-          showExactAddr: Boolean(body?.showExactAddr ?? false),
-          allowCall: Boolean(body?.allowCall ?? false),
-          allowWhatsApp: Boolean(body?.allowWhatsApp ?? false),
-          lastConfirmedAt: now,
-          expiresAt,
-          ...(validMediaUrls.length > 0
-            ? {
-                media: {
-                  create: validMediaUrls.map((url, index) => ({
-                    url,
-                    mediaType: "IMAGE",
-                    sortOrder: index,
-                  })),
-                },
-              }
-            : {}),
-          statusHistory: {
-            create: {
-              toStatus: ListingStatus.PENDING_MODERATION,
-              actorId: user.id,
-              reason: moderationNote,
-            },
+    const created = await prisma.listing.create({
+      data: {
+        ownerId: user.id,
+        kind,
+        intent,
+        advertiserRole,
+        categoryId: category.id,
+        cityId: city.id,
+        localityId,
+        title: safeTitle,
+        description: safeDescription,
+        status: ListingStatus.PENDING_MODERATION,
+        showExactAddr: Boolean(body?.showExactAddr ?? false),
+        allowCall: Boolean(body?.allowCall ?? false),
+        allowWhatsApp: Boolean(body?.allowWhatsApp ?? false),
+        lastConfirmedAt: now,
+        expiresAt,
+        ...(validMediaUrls.length > 0
+          ? {
+              media: {
+                create: validMediaUrls.map((url, index) => ({
+                  url,
+                  mediaType: "IMAGE",
+                  sortOrder: index,
+                })),
+              },
+            }
+          : {}),
+        statusHistory: {
+          create: {
+            toStatus: ListingStatus.PENDING_MODERATION,
+            actorId: user.id,
+            reason: moderationNote,
           },
-          ...(kind === ListingKind.PROPERTY_OFFER
-            ? {
-                propertyDetail: {
-                  create: {
-                    priceMinor: BigInt(Math.round(priceValue)),
-                    pricePeriod: intent === ListingIntent.RENT ? "MONTHLY" : "TOTAL",
-                    depositAmount: body?.deposit
-                      ? BigInt(Math.round(Number(body.deposit)))
-                      : null,
-                    bhk: body?.bhk ? Number(body.bhk) : null,
-                    areaValue: body?.area ? Number(body.area) : null,
-                    areaUnit: "sqft",
-                    amenities: [],
-                  },
-                },
-              }
-            : {}),
-          ...(kind === ListingKind.SERVICE_OFFER
-            ? {
-                serviceDetail: {
-                  create: {
-                    indicativePrice: BigInt(Math.round(priceValue)),
-                    pricingUnit: "QUOTE_ON_REQUEST",
-                  },
-                },
-              }
-            : {}),
-          ...(kind === ListingKind.PROPERTY_REQUIREMENT ||
-          kind === ListingKind.SERVICE_REQUIREMENT
-            ? {
-                requirementDetail: {
-                  create: {
-                    budgetMax: BigInt(Math.round(priceValue)),
-                    preferredBhk: body?.bhk ? Number(body.bhk) : null,
-                    preferredAreaMin: body?.area ? Number(body.area) : null,
-                    areaUnit: "sqft",
-                    timeline: body?.timeline ? String(body.timeline) : "WITHIN_30_DAYS",
-                  },
-                },
-              }
-            : {}),
         },
-        include: publicListingInclude,
-      });
-
-      return listing;
+        ...(kind === ListingKind.PROPERTY_OFFER
+          ? {
+              propertyDetail: {
+                create: {
+                  priceMinor: BigInt(Math.round(priceValue)),
+                  pricePeriod: intent === ListingIntent.RENT ? "MONTHLY" : "TOTAL",
+                  depositAmount: body?.deposit
+                    ? BigInt(Math.round(Number(body.deposit)))
+                    : null,
+                  bhk: body?.bhk ? Number(body.bhk) : null,
+                  areaValue: body?.area ? Number(body.area) : null,
+                  areaUnit: "sqft",
+                  amenities: [],
+                },
+              },
+            }
+          : {}),
+        ...(kind === ListingKind.SERVICE_OFFER
+          ? {
+              serviceDetail: {
+                create: {
+                  indicativePrice: BigInt(Math.round(priceValue)),
+                  pricingUnit: "QUOTE_ON_REQUEST",
+                },
+              },
+            }
+          : {}),
+        ...(kind === ListingKind.PROPERTY_REQUIREMENT ||
+        kind === ListingKind.SERVICE_REQUIREMENT
+          ? {
+              requirementDetail: {
+                create: {
+                  budgetMax: BigInt(Math.round(priceValue)),
+                  preferredBhk: body?.bhk ? Number(body.bhk) : null,
+                  preferredAreaMin: body?.area ? Number(body.area) : null,
+                  areaUnit: "sqft",
+                  timeline: body?.timeline ? String(body.timeline) : "WITHIN_30_DAYS",
+                },
+              },
+            }
+          : {}),
+      },
+      include: publicListingInclude,
     });
 
     return NextResponse.json(

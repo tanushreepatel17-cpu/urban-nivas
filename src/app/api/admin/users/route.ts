@@ -92,7 +92,7 @@ export async function PATCH(request: Request) {
         },
       });
       return u;
-    });
+    }, { maxWait: 10000, timeout: 15000 });
     return NextResponse.json({ id: updated.id, isSuspended: updated.isSuspended });
   }
 
@@ -111,7 +111,7 @@ export async function PATCH(request: Request) {
           entityId: targetUserId,
         },
       });
-    });
+    }, { maxWait: 10000, timeout: 15000 });
     return NextResponse.json({ ok: true, role });
   }
 

@@ -53,7 +53,7 @@ export async function POST(request: Request) {
         reason: "7-day availability window elapsed without reconfirmation",
       })),
     });
-  });
+  }, { maxWait: 10000, timeout: 15000 });
 
   return NextResponse.json({ expiredCount: ids.length });
 }

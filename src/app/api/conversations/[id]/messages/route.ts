@@ -84,7 +84,7 @@ export async function POST(
       data: { updatedAt: new Date() },
     });
     return msg;
-  });
+  }, { maxWait: 10000, timeout: 15000 });
 
   return NextResponse.json({ message: created }, { status: 201 });
 }

@@ -64,7 +64,7 @@ export async function POST(
     }
 
     return item;
-  });
+  }, { maxWait: 10000, timeout: 15000 });
 
   return NextResponse.json({
     id: updated.id,
