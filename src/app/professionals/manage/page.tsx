@@ -30,11 +30,13 @@ export default function ManageProfessionalProfilePage() {
   const [projScope, setProjScope] = useState("");
 
   const [saving, setSaving] = useState(false);
+  const [showCaseStudy, setShowCaseStudy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [savedSlug, setSavedSlug] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
     setErrorMsg(null);
     setSaving(true);
 
@@ -74,6 +76,10 @@ export default function ManageProfessionalProfilePage() {
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) {
         router.push("/login");
+        return;
+      }
+      if (res.status === 503) {
+        setErrorMsg("Database is not connected yet (.env DATABASE_URL missing). Configure PostgreSQL before publishing a portfolio.");
         return;
       }
       if (!res.ok) {
@@ -289,53 +295,66 @@ export default function ManageProfessionalProfilePage() {
         </div>
 
         {/* Optional Portfolio Case Study */}
-        <div className="rounded-2xl border border-[var(--border-warm)] bg-[var(--background)] p-5">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--foreground)]">
-            Add a Portfolio Project Case Study (Optional)
-          </h2>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <input
-              type="text"
-              value={projTitle}
-              onChange={(e) => setProjTitle(e.target.value)}
-              placeholder="Project title (e.g., Warm Teak 3 BHK Residence)"
-              className="rounded-xl border border-[var(--border-warm)] bg-white px-3 py-2 text-xs"
-            />
-            <input
-              type="text"
-              value={projLocation}
-              onChange={(e) => setProjLocation(e.target.value)}
-              placeholder="Locality & city (e.g., Vijay Nagar, Indore)"
-              className="rounded-xl border border-[var(--border-warm)] bg-white px-3 py-2 text-xs"
-            />
-            <input
-              type="text"
-              value={projCategory}
-              onChange={(e) => setProjCategory(e.target.value)}
-              placeholder="Category"
-              className="rounded-xl border border-[var(--border-warm)] bg-white px-3 py-2 text-xs"
-            />
-            <input
-              type="text"
-              value={projYear}
-              onChange={(e) => setProjYear(e.target.value)}
-              placeholder="Year (e.g., 2026)"
-              className="rounded-xl border border-[var(--border-warm)] bg-white px-3 py-2 text-xs"
-            />
+        <div className="rounded-2xl border border-[var(--border-warm)] bg-[var(--background)] p-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--foreground)]">
+              Past Project Case Study (Optional)
+            </h2>
+            <button
+              type="button"
+              onClick={() => setShowCaseStudy(!showCaseStudy)}
+              className="rounded-lg border border-[var(--border-warm)] bg-white px-3 py-1 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--terracotta)]"
+            >
+              {showCaseStudy ? "Hide" : "+ Add Case Study"}
+            </button>
           </div>
-          <input
-            type="text"
-            value={projScope}
-            onChange={(e) => setProjScope(e.target.value)}
-            placeholder="Scope summary (area, materials, completion timeline)"
-            className="mt-3 w-full rounded-xl border border-[var(--border-warm)] bg-white px-3 py-2 text-xs"
-          />
+          {showCaseStudy && (
+            <div className="mt-3">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <input
+                  type="text"
+                  value={projTitle}
+                  onChange={(e) => setProjTitle(e.target.value)}
+                  placeholder="Project title (e.g., Warm Teak 3 BHK Residence)"
+                  className="rounded-xl border border-[var(--border-warm)] bg-white px-3 py-2 text-xs"
+                />
+                <input
+                  type="text"
+                  value={projLocation}
+                  onChange={(e) => setProjLocation(e.target.value)}
+                  placeholder="Locality & city (e.g., Vijay Nagar, Indore)"
+                  className="rounded-xl border border-[var(--border-warm)] bg-white px-3 py-2 text-xs"
+                />
+                <input
+                  type="text"
+                  value={projCategory}
+                  onChange={(e) => setProjCategory(e.target.value)}
+                  placeholder="Category"
+                  className="rounded-xl border border-[var(--border-warm)] bg-white px-3 py-2 text-xs"
+                />
+                <input
+                  type="text"
+                  value={projYear}
+                  onChange={(e) => setProjYear(e.target.value)}
+                  placeholder="Year (e.g., 2026)"
+                  className="rounded-xl border border-[var(--border-warm)] bg-white px-3 py-2 text-xs"
+                />
+              </div>
+              <input
+                type="text"
+                value={projScope}
+                onChange={(e) => setProjScope(e.target.value)}
+                placeholder="Scope summary (area, materials, completion timeline)"
+                className="mt-3 w-full rounded-xl border border-[var(--border-warm)] bg-white px-3 py-2 text-xs"
+              />
+            </div>
+          )}
         </div>
 
         <button
           type="submit"
           disabled={saving}
-          className="w-full rounded-full bg-[var(--espresso)] px-6 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-white hover:bg-[var(--terracotta)] disabled:opacity-60"
+          className="w-full rounded-xl bg-[var(--espresso)] px-6 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-white hover:bg-[var(--terracotta)] disabled:opacity-60"
         >
           {saving ? "Publishing..." : "Save & Publish Portfolio"}
         </button>

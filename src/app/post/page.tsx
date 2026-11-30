@@ -2,13 +2,14 @@
 
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CheckCircle2, Lock, ShieldCheck } from "lucide-react";
+import { CheckCircle2, ImagePlus, Lock, ShieldCheck, Star, Trash2 } from "lucide-react";
 import {
   AdvertiserRole,
   CATEGORIES,
   CITIES,
   ListingIntent,
   ListingKind,
+  sanitizeMediaUrls,
 } from "@/lib/marketplace";
 import { useMarketplace } from "@/components/MarketplaceContext";
 
@@ -35,6 +36,9 @@ function PostFlowContent() {
   const [bhk, setBhk] = useState("2");
   const [area, setArea] = useState("950");
   const [hideExactAddress, setHideExactAddress] = useState(true);
+  const [mediaUrls, setMediaUrls] = useState<string[]>([]);
+  const [imageUrlInput, setImageUrlInput] = useState("");
+  const [mediaError, setMediaError] = useState<string | null>(null);
   const [submittedId, setSubmittedId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -67,6 +71,67 @@ function PostFlowContent() {
       setAdvertiserRole("OWNER");
       setCategorySlug("flat-apartment");
     }
+  };
+
+  const handleFilesSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setMediaError(null);
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    if (files.length === 0) return;
+
+    const remaining = 4 - mediaUrls.length;
+    if (remaining <= 0) {
+      setMediaError("Maximum 4 photos allowed per listing.");
+      return;
+    }
+
+    const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+    for (const file of files.slice(0, remaining)) {
+      if (!allowedTypes.has(file.type)) {
+        setMediaError("Only JPG, PNG, and WEBP image files are supported.");
+        continue;
+      }
+      if (file.size > 2 * 1024 * 1024) {
+        setMediaError(`"${file.name}" exceeds the 2 MB limit per photo.`);
+        continue;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === "string") {
+          setMediaUrls((prev) => sanitizeMediaUrls([...prev, reader.result as string]));
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleAddImageUrl = () => {
+    setMediaError(null);
+    const trimmed = imageUrlInput.trim();
+    if (!trimmed) return;
+    if (mediaUrls.length >= 4) {
+      setMediaError("Maximum 4 photos allowed per listing.");
+      return;
+    }
+    const next = sanitizeMediaUrls([...mediaUrls, trimmed]);
+    if (next.length === mediaUrls.length) {
+      setMediaError("Enter a valid https:// image URL (no spaces or unsafe protocols).");
+      return;
+    }
+    setMediaUrls(next);
+    setImageUrlInput("");
+  };
+
+  const handleSetCoverPhoto = (index: number) => {
+    setMediaUrls((prev) => {
+      const target = prev[index];
+      if (!target || index === 0) return prev;
+      return [target, ...prev.filter((_, i) => i !== index)];
+    });
+  };
+
+  const handleRemovePhoto = (index: number) => {
+    setMediaUrls((prev) => prev.filter((_, i) => i !== index));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -109,6 +174,7 @@ function PostFlowContent() {
           bhk: selectedCategory?.supportsBhk ? Number(bhk) : undefined,
           area: area ? Number(area) : undefined,
           showExactAddr: !hideExactAddress,
+          mediaUrls,
         }),
       });
 
@@ -167,6 +233,7 @@ function PostFlowContent() {
                 setSubmittedId(null);
                 setTitle("");
                 setDescription("");
+                setMediaUrls([]);
               }}
               className="rounded-xl border border-[var(--border-warm)] px-5 py-2.5 text-sm font-semibold"
             >
@@ -425,6 +492,95 @@ function PostFlowContent() {
                 onChange={(e) => setArea(e.target.value)}
                 className="mt-1.5 w-full rounded-xl border border-[var(--border-warm)] bg-[var(--background)] px-3 py-2.5 text-sm"
               />
+            </div>
+          )}
+        </div>
+
+        {/* Photos & Media Attachment */}
+        <div className="rounded-2xl border border-[var(--border-warm)] bg-[var(--background)] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--foreground)]">
+                <ImagePlus className="h-4 w-4 text-[var(--terracotta)]" />
+                Photos / Reference Images (Optional, up to 4)
+              </span>
+              <p className="mt-0.5 text-[11px] text-[var(--muted-foreground)]">
+                Upload JPG, PNG, or WEBP photos (max 2 MB each) or paste an HTTPS image link.
+              </p>
+            </div>
+            <label className="cursor-pointer rounded-xl border border-[var(--border-warm)] bg-white px-3.5 py-2 text-xs font-semibold text-[var(--foreground)] transition-colors hover:border-[var(--terracotta)]">
+              Choose Photos
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                onChange={handleFilesSelected}
+                className="hidden"
+              />
+            </label>
+          </div>
+
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+            <input
+              type="url"
+              value={imageUrlInput}
+              onChange={(e) => setImageUrlInput(e.target.value)}
+              placeholder="Or paste https:// image URL..."
+              className="flex-1 rounded-xl border border-[var(--border-warm)] bg-white px-3 py-2 text-xs text-[var(--foreground)]"
+            />
+            <button
+              type="button"
+              onClick={handleAddImageUrl}
+              className="rounded-xl border border-[var(--border-warm)] bg-white px-4 py-2 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--terracotta)]"
+            >
+              Add URL
+            </button>
+          </div>
+
+          {mediaError && (
+            <p className="mt-2 text-xs font-medium text-red-700">{mediaError}</p>
+          )}
+
+          {mediaUrls.length > 0 && (
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {mediaUrls.map((url, index) => (
+                <div
+                  key={`${url.slice(0, 40)}-${index}`}
+                  className="group relative overflow-hidden rounded-xl border border-[var(--border-warm)] bg-white"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={url}
+                    alt={`Uploaded preview ${index + 1}`}
+                    className="h-24 w-full object-cover"
+                  />
+                  <div className="flex items-center justify-between gap-1 px-2 py-1.5 text-[10px]">
+                    {index === 0 ? (
+                      <span className="inline-flex items-center gap-1 font-bold text-emerald-700">
+                        <Star className="h-3 w-3 fill-emerald-600 text-emerald-600" />
+                        Cover
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleSetCoverPhoto(index)}
+                        className="font-semibold text-[var(--terracotta)] hover:underline"
+                      >
+                        Set Cover
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleRemovePhoto(index)}
+                      aria-label={`Remove photo ${index + 1}`}
+                      className="inline-flex items-center gap-0.5 text-[var(--muted-foreground)] hover:text-red-700"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </div>

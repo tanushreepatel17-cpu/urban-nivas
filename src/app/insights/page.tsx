@@ -35,6 +35,13 @@ const LOCALITY_BANDS = [
   },
   {
     city: "Jabalpur",
+    locality: "ITI / Adhartal",
+    rent2Bhk: "₹6,500 – ₹11,500 / mo",
+    plotSqft: "₹2,400 – ₹3,800 / sq.ft",
+    notes: "Student rooms, PGs, and budget 1–2 BHK family rentals near ITI & Adhartal.",
+  },
+  {
+    city: "Jabalpur",
     locality: "Civil Lines / Napier Town",
     rent2Bhk: "₹11,000 – ₹16,500 / mo",
     plotSqft: "₹3,800 – ₹5,600 / sq.ft",
@@ -57,16 +64,16 @@ export default function LocalityInsightsPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-      <div className="rounded-[2rem] border border-[var(--border-warm)] bg-gradient-to-b from-[#f3ebe0] to-[var(--surface)] p-8">
+      <div className="rounded-2xl border border-[var(--border-warm)] bg-gradient-to-b from-[#f3ebe0] to-[var(--surface)] p-7">
         <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--terracotta)]">
           <TrendingUp className="h-4 w-4" />
-          Phase 4 Planning Resource • Illustrative Locality Guide
+          Illustrative Locality Guide
         </span>
-        <h1 className="font-editorial mt-2 text-4xl font-semibold text-[var(--espresso)] sm:text-5xl">
+        <h1 className="font-editorial mt-2 text-3xl font-semibold text-[var(--espresso)] sm:text-5xl">
           Locality Rent &amp; Plot Reference Bands
         </h1>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--muted-foreground)]">
-          Compare broad, illustrative local price bands across launch cities to orient your search or budget before checking live confirmed listings.
+        <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-[var(--muted-foreground)]">
+          Broad illustrative local price bands across launch cities to orient your search before checking live confirmed listings.
         </p>
 
         <div className="mt-5 flex flex-wrap gap-2">
@@ -75,7 +82,7 @@ export default function LocalityInsightsPage() {
               key={c}
               type="button"
               onClick={() => setCityFilter(c)}
-              className={`rounded-full px-4 py-1.5 text-xs font-semibold ${
+              className={`rounded-xl px-4 py-1.5 text-xs font-semibold ${
                 cityFilter === c
                   ? "bg-[var(--espresso)] text-white"
                   : "border border-[var(--border-warm)] bg-white text-[var(--foreground)]"
@@ -91,7 +98,7 @@ export default function LocalityInsightsPage() {
         {visible.map((band) => (
           <div
             key={`${band.city}-${band.locality}`}
-            className="rounded-3xl border border-[var(--border-warm)] bg-[var(--surface)] p-6 shadow-sm"
+            className="rounded-2xl border border-[var(--border-warm)] bg-[var(--surface)] p-5 shadow-sm"
           >
             <div className="flex items-center justify-between text-xs">
               <span className="inline-flex items-center gap-1 font-semibold text-[var(--terracotta)]">
@@ -129,7 +136,7 @@ export default function LocalityInsightsPage() {
       </div>
 
       {/* Explicit Assumptions & Uncertainty Notice (Spec Section 13) */}
-      <div className="mt-10 flex items-start gap-3 rounded-3xl border border-amber-200 bg-amber-50 p-5 text-xs leading-relaxed text-amber-950">
+      <div className="mt-10 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-amber-950">
         <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
         <p>
           <strong>Assumptions &amp; Uncertainty Disclaimer:</strong> These ranges are broad illustrative reference bands for planning only — not formal property appraisals or guaranteed transaction prices. Actual rents and plot prices vary significantly based on road width, facing, age, furnishing, legal title, and exact micro-location.

@@ -11,7 +11,7 @@ export default function ListingRulesPage() {
       </h1>
 
       <div className="mt-8 space-y-5">
-        <section className="rounded-3xl border border-[var(--border-warm)] bg-[var(--surface)] p-6">
+        <section className="rounded-2xl border border-[var(--border-warm)] bg-[var(--surface)] p-6">
           <h2 className="font-editorial text-2xl font-semibold text-[var(--espresso)]">
             Transparent Pricing &amp; Role Disclosure
           </h2>
@@ -20,7 +20,7 @@ export default function ListingRulesPage() {
           </p>
         </section>
 
-        <section className="rounded-3xl border border-[var(--border-warm)] bg-[var(--surface)] p-6">
+        <section className="rounded-2xl border border-[var(--border-warm)] bg-[var(--surface)] p-6">
           <h2 className="font-editorial text-2xl font-semibold text-[var(--espresso)]">
             Prohibited Content
           </h2>
@@ -31,7 +31,7 @@ export default function ListingRulesPage() {
           </ul>
         </section>
 
-        <section className="rounded-3xl border border-[var(--border-warm)] bg-[var(--surface)] p-6">
+        <section className="rounded-2xl border border-[var(--border-warm)] bg-[var(--surface)] p-6">
           <h2 className="font-editorial text-2xl font-semibold text-[var(--espresso)]">
             Moderation, Appeals &amp; Reporting
           </h2>
@@ -44,13 +44,13 @@ export default function ListingRulesPage() {
       <div className="mt-8 flex gap-3">
         <Link
           href="/post"
-          className="rounded-full bg-[var(--espresso)] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[var(--terracotta)]"
+          className="rounded-xl bg-[var(--espresso)] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[var(--terracotta)]"
         >
           Post a Compliant Listing
         </Link>
         <Link
           href="/safety"
-          className="rounded-full border border-[var(--border-warm)] px-6 py-2.5 text-xs font-semibold"
+          className="rounded-xl border border-[var(--border-warm)] px-6 py-2.5 text-xs font-semibold"
         >
           Safety Center
         </Link>

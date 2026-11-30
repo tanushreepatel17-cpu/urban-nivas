@@ -55,6 +55,7 @@ export interface MarketplaceItem {
   lastConfirmedAt: string;
   status: "ACTIVE" | "PENDING_MODERATION" | "EXPIRED";
   coverImage?: string;
+  mediaUrls?: string[];
   isPreviewSample: boolean;
 }
 
@@ -433,4 +434,40 @@ export function findDeterministicMatches(
       }
       return { item: candidate, reasons };
     });
+}
+
+const SAFE_DATA_IMAGE_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/i;
+const MAX_MEDIA_ITEMS = 4;
+const MAX_DATA_URL_LENGTH = 2_800_000;
+
+/**
+ * Validates and deduplicates listing image URLs/data URIs for safe storage and rendering.
+ * Blocks SVG scripts, insecure protocols, and oversized payloads.
+ */
+export function sanitizeMediaUrls(input: unknown): string[] {
+  if (!Array.isArray(input)) return [];
+  const seen = new Set<string>();
+  const valid: string[] = [];
+
+  for (const raw of input) {
+    if (typeof raw !== "string") continue;
+    const candidate = raw.trim();
+    if (!candidate || seen.has(candidate)) continue;
+
+    const isSafeLocal = candidate.startsWith("/images/") && !candidate.includes("..");
+    const isSafeHttps =
+      candidate.startsWith("https://") &&
+      candidate.length <= 1000 &&
+      !/[\s"'<>]/.test(candidate);
+    const isSafeDataImage =
+      candidate.length <= MAX_DATA_URL_LENGTH && SAFE_DATA_IMAGE_RE.test(candidate);
+
+    if (isSafeLocal || isSafeHttps || isSafeDataImage) {
+      seen.add(candidate);
+      valid.push(candidate);
+    }
+    if (valid.length >= MAX_MEDIA_ITEMS) break;
+  }
+
+  return valid;
 }

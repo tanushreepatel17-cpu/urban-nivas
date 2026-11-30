@@ -16,7 +16,7 @@ export default function AboutPage() {
       </p>
 
       <div className="mt-8 space-y-5">
-        <div className="rounded-3xl border border-[var(--border-warm)] bg-[var(--surface)] p-6">
+        <div className="rounded-2xl border border-[var(--border-warm)] bg-[var(--surface)] p-6">
           <h2 className="font-editorial text-2xl font-semibold text-[var(--espresso)]">
             Our Non-Negotiable Platform Boundary
           </h2>
@@ -26,7 +26,7 @@ export default function AboutPage() {
         </div>
 
         <div className="grid gap-5 sm:grid-cols-2">
-          <div className="rounded-3xl border border-[var(--border-warm)] bg-[var(--surface)] p-6">
+          <div className="rounded-2xl border border-[var(--border-warm)] bg-[var(--surface)] p-6">
             <Compass className="h-5 w-5 text-[var(--terracotta)]" />
             <h3 className="font-editorial mt-3 text-xl font-semibold text-[var(--espresso)]">
               One Account, Four Two-Way Flows
@@ -36,7 +36,7 @@ export default function AboutPage() {
             </p>
           </div>
 
-          <div className="rounded-3xl border border-[var(--border-warm)] bg-[var(--surface)] p-6">
+          <div className="rounded-2xl border border-[var(--border-warm)] bg-[var(--surface)] p-6">
             <ShieldCheck className="h-5 w-5 text-[var(--terracotta)]" />
             <h3 className="font-editorial mt-3 text-xl font-semibold text-[var(--espresso)]">
               Built for Underserved Local Markets
@@ -51,13 +51,13 @@ export default function AboutPage() {
       <div className="mt-8 flex flex-wrap gap-3">
         <Link
           href="/explore"
-          className="rounded-full bg-[var(--espresso)] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[var(--terracotta)]"
+          className="rounded-xl bg-[var(--espresso)] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[var(--terracotta)]"
         >
           Explore Marketplace
         </Link>
         <Link
           href="/safety"
-          className="rounded-full border border-[var(--border-warm)] px-6 py-2.5 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--terracotta)]"
+          className="rounded-xl border border-[var(--border-warm)] px-6 py-2.5 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--terracotta)]"
         >
           Visit Safety Center
         </Link>

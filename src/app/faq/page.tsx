@@ -37,7 +37,7 @@ export default function FaqPage() {
         {FAQS.map((item) => (
           <div
             key={item.q}
-            className="rounded-3xl border border-[var(--border-warm)] bg-[var(--surface)] p-6 shadow-sm"
+            className="rounded-2xl border border-[var(--border-warm)] bg-[var(--surface)] p-6 shadow-sm"
           >
             <h2 className="font-editorial text-xl font-semibold text-[var(--espresso)]">
               {item.q}
@@ -52,13 +52,13 @@ export default function FaqPage() {
       <div className="mt-8 flex gap-3">
         <Link
           href="/post"
-          className="rounded-full bg-[var(--terracotta)] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[var(--terracotta-dark)]"
+          className="rounded-xl bg-[var(--terracotta)] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[var(--terracotta-dark)]"
         >
           Post Free Ad
         </Link>
         <Link
           href="/safety"
-          className="rounded-full border border-[var(--border-warm)] px-6 py-2.5 text-xs font-semibold text-[var(--foreground)]"
+          className="rounded-xl border border-[var(--border-warm)] px-6 py-2.5 text-xs font-semibold text-[var(--foreground)]"
         >
           Safety Center
         </Link>

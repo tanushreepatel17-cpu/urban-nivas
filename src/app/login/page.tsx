@@ -20,8 +20,16 @@ export default function LoginPage() {
 
   const handleRequestOtp = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     setErrorMsg(null);
     setStatusMsg(null);
+
+    const digits = phone.replace(/\D/g, "");
+    if (digits.length < 10) {
+      setErrorMsg("Enter a valid 10-digit Indian mobile number.");
+      return;
+    }
+
     setLoading(true);
     try {
       const res = await fetch("/api/auth/request-otp", {
@@ -29,12 +37,16 @@ export default function LoginPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ phone }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 503) {
+        setErrorMsg("Database is not connected yet (.env DATABASE_URL missing). Configure PostgreSQL to sign in with OTP.");
+        return;
+      }
       if (!res.ok) {
         setErrorMsg(data.error ?? "Failed to send OTP.");
         return;
       }
-      setStatusMsg(data.message);
+      setStatusMsg(data.message ?? "OTP sent.");
       setDevMockOtp(data.devMockOtp ?? null);
       setStep("otp");
     } catch {
@@ -46,7 +58,12 @@ export default function LoginPage() {
 
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     setErrorMsg(null);
+    if (code.replace(/\D/g, "").length !== 6) {
+      setErrorMsg("Enter the 6-digit OTP code.");
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch("/api/auth/verify-otp", {
@@ -54,7 +71,11 @@ export default function LoginPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ phone, code, name }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 503) {
+        setErrorMsg("Database is not connected yet (.env DATABASE_URL missing).");
+        return;
+      }
       if (!res.ok) {
         setErrorMsg(data.error ?? "Invalid OTP.");
         return;
@@ -70,10 +91,10 @@ export default function LoginPage() {
 
   return (
     <div className="mx-auto max-w-md px-4 py-14 sm:px-6">
-      <div className="rounded-3xl border border-[var(--border-warm)] bg-[var(--surface)] p-6 shadow-sm sm:p-8">
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-muted)] px-3 py-1 text-xs font-semibold text-[var(--terracotta)]">
+      <div className="rounded-2xl border border-[var(--border-warm)] bg-[var(--surface)] p-6 shadow-sm sm:p-8">
+        <div className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--surface-muted)] px-3 py-1 text-xs font-semibold text-[var(--terracotta)]">
           <ShieldCheck className="h-3.5 w-3.5" />
-          Single Account • Offer & Seek
+          Single Account • Offer &amp; Seek
         </div>
 
         <h1 className="mt-3 text-2xl font-extrabold text-[var(--foreground)]">

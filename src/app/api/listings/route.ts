@@ -11,7 +11,10 @@ import {
   publicListingInclude,
   toPublicMarketplaceItem,
 } from "@/lib/listing-mapper";
-import { SAMPLE_MARKETPLACE_ITEMS } from "@/lib/marketplace";
+import {
+  SAMPLE_MARKETPLACE_ITEMS,
+  sanitizeMediaUrls,
+} from "@/lib/marketplace";
 import { detectListingSignals, maskExposedPhones } from "@/lib/moderation";
 import { prisma } from "@/lib/prisma";
 
@@ -190,6 +193,7 @@ export async function POST(request: Request) {
 
     const safeTitle = maskExposedPhones(title).maskedText;
     const safeDescription = maskExposedPhones(description).maskedText;
+    const validMediaUrls = sanitizeMediaUrls(body?.mediaUrls);
     const moderationNote =
       signals.length > 0
         ? `Submitted with signals: ${signals.map((s) => s.code).join(", ")}`
@@ -213,6 +217,17 @@ export async function POST(request: Request) {
           allowWhatsApp: Boolean(body?.allowWhatsApp ?? false),
           lastConfirmedAt: now,
           expiresAt,
+          ...(validMediaUrls.length > 0
+            ? {
+                media: {
+                  create: validMediaUrls.map((url, index) => ({
+                    url,
+                    mediaType: "IMAGE",
+                    sortOrder: index,
+                  })),
+                },
+              }
+            : {}),
           statusHistory: {
             create: {
               toStatus: ListingStatus.PENDING_MODERATION,

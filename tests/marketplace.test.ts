@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   SAMPLE_MARKETPLACE_ITEMS,
   findDeterministicMatches,
+  sanitizeMediaUrls,
 } from "../src/lib/marketplace";
 import { parseNaturalLanguageSearch } from "../src/lib/nl-search";
 import {
@@ -70,4 +71,26 @@ test("detectListingSignals flags duplicate similarity and exposed phone PII", ()
   const codes = signals.map((s) => s.code);
   assert.ok(codes.includes("EXPOSED_PHONE_PII"));
   assert.ok(codes.includes("DUPLICATE_SIMILARITY"));
+});
+
+test("sanitizeMediaUrls allows safe images up to 4 items and rejects unsafe protocols", () => {
+  const result = sanitizeMediaUrls([
+    "/images/hero-residence.jpg",
+    "https://example.com/flat-living.jpg",
+    "data:image/jpeg;base64,/9j/4AAQ",
+    "javascript:alert(1)",
+    "http://insecure.example.com/room.jpg",
+    "data:image/svg+xml;base64,PHN2Zz4=",
+    "/images/../secret.txt",
+    "/images/hero-residence.jpg",
+    "https://example.com/bedroom.webp",
+    "https://example.com/extra-5th.png",
+  ]);
+
+  assert.deepEqual(result, [
+    "/images/hero-residence.jpg",
+    "https://example.com/flat-living.jpg",
+    "data:image/jpeg;base64,/9j/4AAQ",
+    "https://example.com/bedroom.webp",
+  ]);
 });

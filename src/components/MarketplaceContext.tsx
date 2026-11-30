@@ -46,15 +46,30 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
   const [currentUser, setCurrentUser] = useState<ClientAuthUser | null>(null);
   const [compareIds, setCompareIds] = useState<string[]>([]);
 
+  const persistCompare = (ids: string[]) => {
+    try {
+      window.sessionStorage.setItem("urban-nivas-compare", JSON.stringify(ids));
+    } catch {
+      // Ignore storage failures
+    }
+  };
+
   const toggleCompare = (id: string) => {
     setCompareIds((prev) => {
-      if (prev.includes(id)) return prev.filter((item) => item !== id);
-      if (prev.length >= 3) return [...prev.slice(1), id];
-      return [...prev, id];
+      const next = prev.includes(id)
+        ? prev.filter((item) => item !== id)
+        : prev.length >= 3
+        ? [...prev.slice(1), id]
+        : [...prev, id];
+      persistCompare(next);
+      return next;
     });
   };
 
-  const clearCompare = () => setCompareIds([]);
+  const clearCompare = () => {
+    setCompareIds([]);
+    persistCompare([]);
+  };
 
   const refreshAuth = useCallback(async () => {
     try {
@@ -98,6 +113,21 @@ export function MarketplaceProvider({ children }: { children: React.ReactNode })
 
   useEffect(() => {
     let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      try {
+        const stored = window.sessionStorage.getItem("urban-nivas-compare");
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed)) {
+            setCompareIds(parsed.filter((x): x is string => typeof x === "string").slice(0, 3));
+          }
+        }
+      } catch {
+        // Ignore malformed storage
+      }
+    });
+
     fetch("/api/auth/me", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {

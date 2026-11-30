@@ -8,6 +8,9 @@ export const publicListingInclude = {
   propertyDetail: true,
   serviceDetail: true,
   requirementDetail: true,
+  media: {
+    orderBy: { sortOrder: "asc" as const },
+  },
   owner: {
     select: {
       mobileVerified: true,
@@ -90,6 +93,8 @@ export function toPublicMarketplaceItem(record: PublicListingRecord): Marketplac
     month: "short",
   })}`;
 
+  const mediaUrls = record.media.map((m) => m.url);
+
   return {
     id: record.id,
     kind: record.kind,
@@ -116,6 +121,8 @@ export function toPublicMarketplaceItem(record: PublicListingRecord): Marketplac
       record.status === "ACTIVE" || record.status === "EXPIRED"
         ? record.status
         : "PENDING_MODERATION",
+    coverImage: mediaUrls[0],
+    mediaUrls: mediaUrls.length > 0 ? mediaUrls : undefined,
     isPreviewSample: false,
   };
 }

@@ -28,34 +28,44 @@ export default function ComparePage() {
         </div>
 
         {selected.length > 0 && (
-          <button
-            type="button"
-            onClick={clearCompare}
-            className="rounded-full border border-[var(--border-warm)] px-4 py-2 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--terracotta)]"
-          >
-            Clear All
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {selected.length < 3 && (
+              <Link
+                href="/explore?tab=rent"
+                className="rounded-xl border border-[var(--border-warm)] bg-[var(--surface)] px-4 py-2 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--terracotta)]"
+              >
+                + Add Property
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={clearCompare}
+              className="rounded-xl border border-[var(--border-warm)] px-4 py-2 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--terracotta)]"
+            >
+              Clear All
+            </button>
+          </div>
         )}
       </div>
 
       {selected.length === 0 ? (
-        <div className="mt-8 rounded-3xl border border-dashed border-[var(--border-warm)] bg-[var(--surface)] p-12 text-center">
+        <div className="mt-8 rounded-2xl border border-dashed border-[var(--border-warm)] bg-[var(--surface)] p-12 text-center">
           <Scale className="mx-auto h-10 w-10 text-[var(--terracotta)]" />
           <h2 className="font-editorial mt-3 text-2xl font-semibold text-[var(--espresso)]">
             No properties selected yet
           </h2>
           <p className="mt-1.5 text-xs text-[var(--muted-foreground)]">
-            Click &ldquo;Compare&rdquo; on up to 3 property cards in Explore or Homepage to compare them side by side.
+            Click &ldquo;Compare&rdquo; on up to 3 property cards in Explore to compare them side by side.
           </p>
           <Link
             href="/explore"
-            className="mt-5 inline-block rounded-full bg-[var(--espresso)] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[var(--terracotta)]"
+            className="mt-5 inline-block rounded-xl bg-[var(--espresso)] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[var(--terracotta)]"
           >
             Browse Properties
           </Link>
         </div>
       ) : (
-        <div className="mt-8 overflow-x-auto rounded-3xl border border-[var(--border-warm)] bg-[var(--surface)] shadow-sm">
+        <div className="mt-8 overflow-x-auto rounded-2xl border border-[var(--border-warm)] bg-[var(--surface)] shadow-sm">
           <table className="w-full min-w-[640px] border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-[var(--border-warm)] bg-[#f7f2ea]">
@@ -143,7 +153,7 @@ export default function ComparePage() {
                       {item.verifications.map((v) => (
                         <span
                           key={v}
-                          className="inline-flex items-center gap-1 rounded-full border border-[var(--border-warm)] px-2 py-0.5 text-[10px] font-medium"
+                          className="inline-flex items-center gap-1 rounded-md border border-[var(--border-warm)] px-2 py-0.5 text-[10px] font-medium"
                         >
                           <BadgeCheck className="h-3 w-3 text-emerald-600" />
                           {v}
@@ -158,6 +168,19 @@ export default function ComparePage() {
                 {selected.map((item) => (
                   <td key={item.id} className="p-4 text-[var(--muted-foreground)]">
                     {item.lastConfirmedAt}
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                <td className="p-4 font-semibold text-[var(--foreground)]">Details</td>
+                {selected.map((item) => (
+                  <td key={item.id} className="p-4">
+                    <Link
+                      href={`/listings/${item.id}`}
+                      className="inline-flex rounded-xl bg-[var(--espresso)] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[var(--terracotta)]"
+                    >
+                      View Listing
+                    </Link>
                   </td>
                 ))}
               </tr>

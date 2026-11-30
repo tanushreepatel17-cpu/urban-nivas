@@ -116,7 +116,7 @@ export default function HomePage() {
   );
 
   return (
-    <div className="pb-20">
+    <div className="bg-[#faf7f2] pb-20 text-[#1e1b18]">
       {/* Split Architectural Editorial Hero */}
       <section className="relative overflow-hidden border-b border-[var(--border-warm)] bg-gradient-to-br from-[#f3e9db] via-[#faf7f2] to-[#f4ede2]">
         <div className="bg-architectural-grid pointer-events-none absolute inset-0 opacity-60" />

@@ -90,44 +90,59 @@ function DashboardContent() {
   const [incomingVisits, setIncomingVisits] = useState<VisitItem[]>([]);
   const [outgoingVisits, setOutgoingVisits] = useState<VisitItem[]>([]);
   const [savedSearches, setSavedSearches] = useState<SavedSearchItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [actionBusy, setActionBusy] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const loadDashboard = useCallback(async () => {
     if (!currentUser) return;
-    const [lRes, cRes, convRes, fRes, vRes, sRes] = await Promise.all([
-      fetch("/api/listings/mine", { cache: "no-store" }),
-      fetch("/api/contact-requests", { cache: "no-store" }),
-      fetch("/api/conversations", { cache: "no-store" }),
-      fetch("/api/favorites", { cache: "no-store" }),
-      fetch("/api/visits", { cache: "no-store" }),
-      fetch("/api/saved-searches", { cache: "no-store" }),
-    ]);
+    setErrorMsg(null);
+    try {
+      const [lRes, cRes, convRes, fRes, vRes, sRes] = await Promise.all([
+        fetch("/api/listings/mine", { cache: "no-store" }),
+        fetch("/api/contact-requests", { cache: "no-store" }),
+        fetch("/api/conversations", { cache: "no-store" }),
+        fetch("/api/favorites", { cache: "no-store" }),
+        fetch("/api/visits", { cache: "no-store" }),
+        fetch("/api/saved-searches", { cache: "no-store" }),
+      ]);
 
-    if (lRes.ok) {
-      const data = await lRes.json();
-      setMyListings(data.listings ?? []);
-    }
-    if (cRes.ok) {
-      const data = await cRes.json();
-      setIncoming(data.incoming ?? []);
-      setOutgoing(data.outgoing ?? []);
-    }
-    if (convRes.ok) {
-      const data = await convRes.json();
-      setConversations(data.conversations ?? []);
-    }
-    if (fRes.ok) {
-      const data = await fRes.json();
-      setFavorites(data.favorites ?? []);
-    }
-    if (vRes.ok) {
-      const data = await vRes.json();
-      setIncomingVisits(data.incoming ?? []);
-      setOutgoingVisits(data.outgoing ?? []);
-    }
-    if (sRes.ok) {
-      const data = await sRes.json();
-      setSavedSearches(data.savedSearches ?? []);
+      const anyServerError = [lRes, cRes, convRes, fRes, vRes, sRes].some(
+        (r) => !r.ok && r.status !== 401
+      );
+      if (anyServerError) {
+        setErrorMsg("Some dashboard data could not be loaded. Check database connectivity and try again.");
+      }
+
+      if (lRes.ok) {
+        const data = await lRes.json();
+        setMyListings(data.listings ?? []);
+      }
+      if (cRes.ok) {
+        const data = await cRes.json();
+        setIncoming(data.incoming ?? []);
+        setOutgoing(data.outgoing ?? []);
+      }
+      if (convRes.ok) {
+        const data = await convRes.json();
+        setConversations(data.conversations ?? []);
+      }
+      if (fRes.ok) {
+        const data = await fRes.json();
+        setFavorites(data.favorites ?? []);
+      }
+      if (vRes.ok) {
+        const data = await vRes.json();
+        setIncomingVisits(data.incoming ?? []);
+        setOutgoingVisits(data.outgoing ?? []);
+      }
+      if (sRes.ok) {
+        const data = await sRes.json();
+        setSavedSearches(data.savedSearches ?? []);
+      }
+    } catch {
+      setErrorMsg("Network error loading dashboard data.");
     }
   }, [currentUser]);
 
@@ -135,14 +150,32 @@ function DashboardContent() {
     let active = true;
     if (!currentUser) return;
     Promise.all([
-      fetch("/api/listings/mine", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)),
-      fetch("/api/contact-requests", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)),
-      fetch("/api/conversations", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)),
-      fetch("/api/favorites", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)),
-      fetch("/api/visits", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)),
-      fetch("/api/saved-searches", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)),
+      fetch("/api/listings/mine", { cache: "no-store" }),
+      fetch("/api/contact-requests", { cache: "no-store" }),
+      fetch("/api/conversations", { cache: "no-store" }),
+      fetch("/api/favorites", { cache: "no-store" }),
+      fetch("/api/visits", { cache: "no-store" }),
+      fetch("/api/saved-searches", { cache: "no-store" }),
     ])
-      .then(([lData, cData, convData, fData, vData, sData]) => {
+      .then(async ([lRes, cRes, convRes, fRes, vRes, sRes]) => {
+        if (!active) return;
+        const anyServerError = [lRes, cRes, convRes, fRes, vRes, sRes].some(
+          (r) => !r.ok && r.status !== 401
+        );
+        if (anyServerError) {
+          setErrorMsg("Some dashboard data could not be loaded. Check database connectivity.");
+        } else {
+          setErrorMsg(null);
+        }
+
+        const [lData, cData, convData, fData, vData, sData] = await Promise.all([
+          lRes.ok ? lRes.json() : null,
+          cRes.ok ? cRes.json() : null,
+          convRes.ok ? convRes.json() : null,
+          fRes.ok ? fRes.json() : null,
+          vRes.ok ? vRes.json() : null,
+          sRes.ok ? sRes.json() : null,
+        ]);
         if (!active) return;
         if (lData) setMyListings(lData.listings ?? []);
         if (cData) {
@@ -157,7 +190,12 @@ function DashboardContent() {
         }
         if (sData) setSavedSearches(sData.savedSearches ?? []);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) setErrorMsg("Network error loading dashboard.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
     return () => {
       active = false;
     };
@@ -173,7 +211,9 @@ function DashboardContent() {
       .then((data) => {
         if (active && data?.messages) setMessages(data.messages);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) setErrorMsg("Unable to load messages for this conversation.");
+      });
     return () => {
       active = false;
     };
@@ -182,88 +222,124 @@ function DashboardContent() {
   if (!currentUser) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-14 text-center sm:px-6">
-        <div className="rounded-3xl border border-[var(--border-warm)] bg-[var(--surface)] p-8 shadow-sm">
+        <div className="rounded-2xl border border-[var(--border-warm)] bg-[var(--surface)] p-8 shadow-sm">
           <UserCheck className="mx-auto h-10 w-10 text-[var(--terracotta)]" />
-          <h1 className="mt-3 text-xl font-bold text-[var(--foreground)]">
+          <h1 className="font-editorial mt-3 text-2xl font-semibold text-[var(--espresso)]">
             Sign in to view your Dashboard
           </h1>
-          <p className="mt-2 text-sm text-[var(--muted-foreground)]">
-            Manage your listings, 7-day availability confirmations, private contact requests, and messages.
+          <p className="mt-2 text-xs text-[var(--muted-foreground)] sm:text-sm">
+            Manage your listings, 7-day confirmations, private contact requests, and messages.
           </p>
-          <Link
-            href="/login"
-            className="mt-5 inline-block rounded-xl bg-[var(--terracotta)] px-6 py-2.5 text-sm font-semibold text-white"
-          >
-            Login with Mobile OTP
-          </Link>
+          <div className="mt-5 flex flex-wrap justify-center gap-3">
+            <Link
+              href="/login"
+              className="rounded-xl bg-[var(--terracotta)] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[var(--terracotta-dark)]"
+            >
+              Login with Mobile OTP
+            </Link>
+            <Link
+              href="/explore"
+              className="rounded-xl border border-[var(--border-warm)] px-6 py-2.5 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--terracotta)]"
+            >
+              Browse Marketplace
+            </Link>
+          </div>
         </div>
       </div>
     );
   }
 
-  const handleConfirmAvailability = async (id: string) => {
-    const res = await fetch(`/api/listings/${encodeURIComponent(id)}/confirm`, {
-      method: "POST",
-    });
-    if (res.ok) {
-      setNotice("Availability confirmed for another 7 days.");
+  const runDashboardMutation = async (
+    request: () => Promise<Response>,
+    successMessage: string | null
+  ) => {
+    if (actionBusy) return;
+    setErrorMsg(null);
+    setNotice(null);
+    setActionBusy(true);
+    try {
+      const res = await request();
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setErrorMsg(data.error ?? "Action failed. Please try again.");
+        return false;
+      }
+      if (successMessage) setNotice(successMessage);
       await loadDashboard();
+      return true;
+    } catch {
+      setErrorMsg("Network error completing action.");
+      return false;
+    } finally {
+      setActionBusy(false);
     }
+  };
+
+  const handleConfirmAvailability = async (id: string) => {
+    await runDashboardMutation(
+      () => fetch(`/api/listings/${encodeURIComponent(id)}/confirm`, { method: "POST" }),
+      "Availability confirmed for another 7 days."
+    );
   };
 
   const handleLifecycle = async (id: string, action: "PAUSE" | "RESUME" | "CLOSE") => {
-    const res = await fetch(`/api/listings/${encodeURIComponent(id)}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action,
-        ...(action === "CLOSE" ? { closureReason: "fulfilled" } : {}),
-      }),
-    });
-    if (res.ok) {
-      setNotice(`Listing updated (${action.toLowerCase()}).`);
-      await loadDashboard();
-    }
+    await runDashboardMutation(
+      () =>
+        fetch(`/api/listings/${encodeURIComponent(id)}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action,
+            ...(action === "CLOSE" ? { closureReason: "fulfilled" } : {}),
+          }),
+        }),
+      `Listing updated (${action.toLowerCase()}).`
+    );
   };
 
   const handleContactDecision = async (id: string, status: "ACCEPTED" | "DECLINED") => {
-    const res = await fetch("/api/contact-requests", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, status }),
-    });
-    if (res.ok) {
-      await loadDashboard();
-    }
+    await runDashboardMutation(
+      () =>
+        fetch("/api/contact-requests", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id, status }),
+        }),
+      `Contact request ${status.toLowerCase()}.`
+    );
   };
 
-  const handleVisitDecision = async (
-    id: string,
-    status: "ACCEPTED" | "CANCELLED"
-  ) => {
-    const res = await fetch("/api/visits", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, status }),
-    });
-    if (res.ok) {
-      setNotice(`Visit updated (${status.toLowerCase()}).`);
-      await loadDashboard();
-    }
+  const handleVisitDecision = async (id: string, status: "ACCEPTED" | "CANCELLED") => {
+    await runDashboardMutation(
+      () =>
+        fetch("/api/visits", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id, status }),
+        }),
+      `Visit updated (${status.toLowerCase()}).`
+    );
   };
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeConvId || !draftMsg.trim()) return;
-    const res = await fetch(
-      `/api/conversations/${encodeURIComponent(activeConvId)}/messages`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ body: draftMsg }),
+    if (!activeConvId || !draftMsg.trim() || actionBusy) return;
+    setErrorMsg(null);
+    setActionBusy(true);
+    try {
+      const res = await fetch(
+        `/api/conversations/${encodeURIComponent(activeConvId)}/messages`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ body: draftMsg }),
+        }
+      );
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setErrorMsg(data.error ?? "Failed to send message.");
+        return;
       }
-    );
-    if (res.ok) {
       setDraftMsg("");
       const msgRes = await fetch(
         `/api/conversations/${encodeURIComponent(activeConvId)}/messages`,
@@ -273,6 +349,10 @@ function DashboardContent() {
         const data = await msgRes.json();
         setMessages(data.messages ?? []);
       }
+    } catch {
+      setErrorMsg("Network error sending message.");
+    } finally {
+      setActionBusy(false);
     }
   };
 
@@ -315,6 +395,25 @@ function DashboardContent() {
         </div>
       </div>
 
+      {errorMsg && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-red-700">
+          <span>{errorMsg}</span>
+          <button
+            type="button"
+            onClick={() => void loadDashboard()}
+            className="rounded-lg border border-red-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {loading && (
+        <div className="mt-4 text-xs text-[var(--muted-foreground)]">
+          Loading account activity...
+        </div>
+      )}
+
       {notice && (
         <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-800">
           {notice}
@@ -338,7 +437,7 @@ function DashboardContent() {
               >
                 <div>
                   <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-                    <span className="rounded-full bg-[var(--surface-muted)] px-2.5 py-0.5">
+                    <span className="rounded-md bg-[var(--surface-muted)] px-2.5 py-0.5">
                       {item.rawStatus}
                     </span>
                     <span className="text-[var(--muted-foreground)]">
@@ -694,27 +793,35 @@ function DashboardContent() {
                 <div className="flex gap-2">
                   <button
                     type="button"
-                    onClick={async () => {
-                      await fetch("/api/saved-searches", {
-                        method: "PATCH",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ id: s.id, alertOn: !s.alertOn }),
-                      });
-                      await loadDashboard();
-                    }}
-                    className="rounded-lg border border-[var(--border-warm)] px-3 py-1.5 font-semibold"
+                    disabled={actionBusy}
+                    onClick={() =>
+                      runDashboardMutation(
+                        () =>
+                          fetch("/api/saved-searches", {
+                            method: "PATCH",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ id: s.id, alertOn: !s.alertOn }),
+                          }),
+                        s.alertOn ? "Search alert paused." : "Search alert resumed."
+                      )
+                    }
+                    className="rounded-lg border border-[var(--border-warm)] px-3 py-1.5 font-semibold disabled:opacity-60"
                   >
                     {s.alertOn ? "Pause Alert" : "Resume Alert"}
                   </button>
                   <button
                     type="button"
-                    onClick={async () => {
-                      await fetch(`/api/saved-searches?id=${encodeURIComponent(s.id)}`, {
-                        method: "DELETE",
-                      });
-                      await loadDashboard();
-                    }}
-                    className="rounded-lg border border-red-200 px-3 py-1.5 font-semibold text-red-700"
+                    disabled={actionBusy}
+                    onClick={() =>
+                      runDashboardMutation(
+                        () =>
+                          fetch(`/api/saved-searches?id=${encodeURIComponent(s.id)}`, {
+                            method: "DELETE",
+                          }),
+                        "Saved search alert removed."
+                      )
+                    }
+                    className="rounded-lg border border-red-200 px-3 py-1.5 font-semibold text-red-700 disabled:opacity-60"
                   >
                     Delete
                   </button>

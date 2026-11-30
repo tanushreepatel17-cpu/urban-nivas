@@ -15,7 +15,6 @@ import {
   MapPin,
   MessageSquare,
   ShieldAlert,
-  Sparkles,
 } from "lucide-react";
 import {
   MarketplaceItem,
@@ -49,6 +48,8 @@ function ListingDetailContent() {
   const [loading, setLoading] = useState(!localMatch);
   const [favorited, setFavorited] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [actionBusy, setActionBusy] = useState(false);
+  const [activeMediaIndex, setActiveMediaIndex] = useState(0);
 
   const [showReport, setShowReport] = useState(false);
   const [reportReason, setReportReason] = useState("MISLEADING_PRICING");
@@ -123,169 +124,226 @@ function ListingDetailContent() {
     );
   }
 
+  const galleryUrls =
+    item.mediaUrls && item.mediaUrls.length > 0
+      ? item.mediaUrls
+      : item.coverImage
+      ? [item.coverImage]
+      : [];
+  const activeImage = galleryUrls[activeMediaIndex] ?? galleryUrls[0];
   const matches = findDeterministicMatches(item, items);
 
   const handleStartChat = async () => {
+    if (actionBusy) return;
     setNotice(null);
     if (item.isPreviewSample || item.id.startsWith("local-")) {
-      setNotice("Preview mode: connect PostgreSQL and sign in with OTP to start live in-app chats.");
+      setNotice("Preview listing: connect PostgreSQL and sign in with OTP to start live in-app chats.");
       return;
     }
     if (!currentUser) {
       router.push("/login");
       return;
     }
-    const res = await fetch("/api/conversations", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ listingId: item.id }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setNotice(data.error ?? "Unable to start conversation.");
-      return;
+    setActionBusy(true);
+    try {
+      const res = await fetch("/api/conversations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ listingId: item.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setNotice(data.error ?? "Unable to start conversation.");
+        return;
+      }
+      router.push(`/dashboard?tab=messages&conv=${data.conversationId}`);
+    } catch {
+      setNotice("Network error starting conversation.");
+    } finally {
+      setActionBusy(false);
     }
-    router.push(`/dashboard?tab=messages&conv=${data.conversationId}`);
   };
 
   const handleContactRequest = async () => {
+    if (actionBusy) return;
     setNotice(null);
     if (item.isPreviewSample || item.id.startsWith("local-")) {
-      setNotice("Preview contact request simulated (no private details exposed).");
+      setNotice("Preview listing: connect PostgreSQL and sign in with OTP to request private contact details.");
       return;
     }
-    const res = await fetch("/api/contact-requests", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        listingId: item.id,
-        message: "Hi, I would like to connect regarding your listing on Urban Nivas.",
-      }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (res.status === 401) {
-      router.push("/login");
-      return;
+    setActionBusy(true);
+    try {
+      const res = await fetch("/api/contact-requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          listingId: item.id,
+          message: "Hi, I would like to connect regarding your listing on Urban Nivas.",
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        router.push("/login");
+        return;
+      }
+      setNotice(res.ok ? "Private contact request sent to the poster." : data.error ?? "Failed.");
+    } catch {
+      setNotice("Network error sending contact request.");
+    } finally {
+      setActionBusy(false);
     }
-    setNotice(res.ok ? "Private contact request sent to the poster." : data.error ?? "Failed.");
   };
 
   const handleToggleFavorite = async () => {
+    if (actionBusy) return;
     setNotice(null);
     if (item.isPreviewSample || item.id.startsWith("local-")) {
-      setFavorited(!favorited);
+      setNotice("Preview listing: connect PostgreSQL and sign in with OTP to save favorites across sessions.");
       return;
     }
-    const res = await fetch("/api/favorites", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ listingId: item.id }),
-    });
-    if (res.status === 401) {
-      router.push("/login");
-      return;
-    }
-    if (res.ok) {
-      const data = await res.json();
-      setFavorited(Boolean(data.favorited));
+    setActionBusy(true);
+    try {
+      const res = await fetch("/api/favorites", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ listingId: item.id }),
+      });
+      if (res.status === 401) {
+        router.push("/login");
+        return;
+      }
+      if (res.ok) {
+        const data = await res.json();
+        setFavorited(Boolean(data.favorited));
+      } else {
+        setNotice("Unable to update favorites right now.");
+      }
+    } catch {
+      setNotice("Network error updating favorites.");
+    } finally {
+      setActionBusy(false);
     }
   };
 
   const handleReportSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (actionBusy) return;
     setNotice(null);
     if (item.isPreviewSample || item.id.startsWith("local-")) {
       setShowReport(false);
-      setNotice("Preview report noted. In production, reports enter the moderation queue.");
+      setNotice("Preview listing: connect PostgreSQL and sign in with OTP to file moderation reports.");
       return;
     }
-    const res = await fetch("/api/reports", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        listingId: item.id,
-        reasonCode: reportReason,
-        details: reportDetails,
-      }),
-    });
-    if (res.status === 401) {
-      router.push("/login");
-      return;
-    }
-    if (res.ok) {
-      setShowReport(false);
-      setReportDetails("");
-      setNotice("Report submitted for human moderation review.");
-    } else {
-      const data = await res.json().catch(() => ({}));
-      setNotice(data.error ?? "Unable to submit report.");
+    setActionBusy(true);
+    try {
+      const res = await fetch("/api/reports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          listingId: item.id,
+          reasonCode: reportReason,
+          details: reportDetails,
+        }),
+      });
+      if (res.status === 401) {
+        router.push("/login");
+        return;
+      }
+      if (res.ok) {
+        setShowReport(false);
+        setReportDetails("");
+        setNotice("Report submitted for human moderation review.");
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setNotice(data.error ?? "Unable to submit report.");
+      }
+    } catch {
+      setNotice("Network error submitting report.");
+    } finally {
+      setActionBusy(false);
     }
   };
 
   const handleQuoteSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (actionBusy) return;
     setNotice(null);
     const amount = Number(quoteAmount);
     if (Number.isNaN(amount) || amount <= 0) {
       setNotice("Enter a valid quotation total.");
       return;
     }
-    const res = await fetch("/api/quotations", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        listingId: item.id,
-        totalAmount: amount,
-        timelineText: quoteTimeline,
-        warrantyText: quoteWarranty || undefined,
-        terms: quoteTerms || undefined,
-        items: quoteScope
-          ? [{ scopeItem: quoteScope, amount }]
-          : [],
-      }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (res.status === 401) {
-      router.push("/login");
-      return;
+    setActionBusy(true);
+    try {
+      const res = await fetch("/api/quotations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          listingId: item.id,
+          totalAmount: amount,
+          timelineText: quoteTimeline,
+          warrantyText: quoteWarranty || undefined,
+          terms: quoteTerms || undefined,
+          items: quoteScope
+            ? [{ scopeItem: quoteScope, amount }]
+            : [],
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        router.push("/login");
+        return;
+      }
+      if (!res.ok) {
+        setNotice(data.error ?? "Unable to submit quotation.");
+        return;
+      }
+      setNotice("Private quotation submitted! Only the requirement owner can view & compare it.");
+      setQuoteAmount("");
+      setQuoteScope("");
+    } catch {
+      setNotice("Network error submitting quotation.");
+    } finally {
+      setActionBusy(false);
     }
-    if (!res.ok) {
-      setNotice(data.error ?? "Unable to submit quotation.");
-      return;
-    }
-    setNotice("Private quotation submitted! Only the requirement owner can view & compare it.");
-    setQuoteAmount("");
-    setQuoteScope("");
   };
 
   const handleVisitRequest = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (actionBusy) return;
     setNotice(null);
     if (item.isPreviewSample || item.id.startsWith("local-")) {
-      setNotice(`Preview visit slot requested for ${visitDate} at ${visitTime}. Connect DB for live scheduling.`);
+      setNotice("Preview listing: connect PostgreSQL and sign in with OTP to schedule live visit slots.");
       return;
     }
-    const start = new Date(`${visitDate}T${visitTime}:00`);
-    const end = new Date(start.getTime() + 45 * 60 * 1000);
-    const res = await fetch("/api/visits", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        listingId: item.id,
-        slotStart: start.toISOString(),
-        slotEnd: end.toISOString(),
-      }),
-    });
-    if (res.status === 401) {
-      router.push("/login");
-      return;
+    setActionBusy(true);
+    try {
+      const start = new Date(`${visitDate}T${visitTime}:00`);
+      const end = new Date(start.getTime() + 45 * 60 * 1000);
+      const res = await fetch("/api/visits", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          listingId: item.id,
+          slotStart: start.toISOString(),
+          slotEnd: end.toISOString(),
+        }),
+      });
+      if (res.status === 401) {
+        router.push("/login");
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      setNotice(
+        res.ok
+          ? "Visit slot requested! Track owner confirmation in your Dashboard."
+          : data.error ?? "Unable to request visit slot."
+      );
+    } catch {
+      setNotice("Network error scheduling visit slot.");
+    } finally {
+      setActionBusy(false);
     }
-    const data = await res.json().catch(() => ({}));
-    setNotice(
-      res.ok
-        ? "Visit slot requested! Track owner confirmation in your Dashboard."
-        : data.error ?? "Unable to request visit slot."
-    );
   };
 
   return (
@@ -306,16 +364,41 @@ function ListingDetailContent() {
 
       <div className="mt-4 grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          <div className="overflow-hidden rounded-3xl border border-[var(--border-warm)] bg-[var(--surface)] shadow-sm">
-            {item.coverImage && (
-              <div className="relative h-64 w-full overflow-hidden bg-[var(--surface-muted)] sm:h-80">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={item.coverImage}
-                  alt={item.title}
-                  className="h-full w-full object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
+          <div className="overflow-hidden rounded-2xl border border-[var(--border-warm)] bg-[var(--surface)] shadow-sm">
+            {activeImage && (
+              <div>
+                <div className="relative h-64 w-full overflow-hidden bg-[var(--surface-muted)] sm:h-80">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={activeImage}
+                    alt={item.title}
+                    className="h-full w-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
+                </div>
+                {galleryUrls.length > 1 && (
+                  <div className="flex gap-2 overflow-x-auto border-b border-[var(--border-warm)] bg-[var(--background)] px-4 py-2.5">
+                    {galleryUrls.map((url, idx) => (
+                      <button
+                        key={`${url.slice(0, 30)}-${idx}`}
+                        type="button"
+                        onClick={() => setActiveMediaIndex(idx)}
+                        className={`relative h-14 w-20 shrink-0 overflow-hidden rounded-lg border-2 transition-all ${
+                          idx === activeMediaIndex
+                            ? "border-[var(--terracotta)]"
+                            : "border-transparent opacity-75 hover:opacity-100"
+                        }`}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={url}
+                          alt={`Thumbnail ${idx + 1}`}
+                          className="h-full w-full object-cover"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
             <div className="p-6">
@@ -443,7 +526,8 @@ function ListingDetailContent() {
                   </div>
                   <button
                     type="submit"
-                    className="rounded-xl bg-[var(--terracotta)] px-4 py-2 text-xs font-semibold text-white"
+                    disabled={actionBusy}
+                    className="rounded-xl bg-[var(--terracotta)] px-4 py-2 text-xs font-semibold text-white disabled:opacity-60"
                   >
                     Submit Private Quotation
                   </button>
@@ -480,9 +564,8 @@ function ListingDetailContent() {
           )}
 
           {/* Deterministic Two-Way Matches */}
-          <div className="rounded-3xl border border-[var(--border-warm)] bg-[var(--surface)] p-6 shadow-sm">
-            <h2 className="inline-flex items-center gap-1.5 text-base font-bold text-[var(--foreground)]">
-              <Sparkles className="h-4 w-4 text-[var(--terracotta)]" />
+          <div className="rounded-2xl border border-[var(--border-warm)] bg-[var(--surface)] p-6 shadow-sm">
+            <h2 className="text-base font-bold text-[var(--foreground)]">
               Compatible Two-Way Matches ({matches.length})
             </h2>
             {matches.length === 0 ? (
@@ -526,16 +609,18 @@ function ListingDetailContent() {
             <div className="mt-4 space-y-2.5">
               <button
                 type="button"
+                disabled={actionBusy}
                 onClick={handleContactRequest}
-                className="w-full rounded-xl bg-[var(--terracotta)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--terracotta-dark)]"
+                className="w-full rounded-xl bg-[var(--terracotta)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--terracotta-dark)] disabled:opacity-60"
               >
                 Request Contact Details
               </button>
 
               <button
                 type="button"
+                disabled={actionBusy}
                 onClick={handleStartChat}
-                className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border-warm)] px-4 py-2.5 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
+                className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border-warm)] px-4 py-2.5 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)] disabled:opacity-60"
               >
                 <MessageSquare className="h-4 w-4 text-[var(--terracotta)]" />
                 In-App Chat
@@ -543,8 +628,9 @@ function ListingDetailContent() {
 
               <button
                 type="button"
+                disabled={actionBusy}
                 onClick={handleToggleFavorite}
-                className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border-warm)] px-4 py-2 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)]"
+                className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border-warm)] px-4 py-2 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--surface-muted)] disabled:opacity-60"
               >
                 <Heart
                   className={`h-4 w-4 ${
@@ -586,7 +672,8 @@ function ListingDetailContent() {
                 />
                 <button
                   type="submit"
-                  className="w-full rounded-xl bg-red-700 px-3 py-2 text-xs font-semibold text-white"
+                  disabled={actionBusy}
+                  className="w-full rounded-xl bg-red-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-60"
                 >
                   Submit Report
                 </button>
@@ -624,7 +711,8 @@ function ListingDetailContent() {
               </div>
               <button
                 type="submit"
-                className="mt-3 w-full rounded-xl bg-[var(--espresso)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--terracotta)]"
+                disabled={actionBusy}
+                className="mt-3 w-full rounded-xl bg-[var(--espresso)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--terracotta)] disabled:opacity-60"
               >
                 Request 45-Min Visit Slot
               </button>

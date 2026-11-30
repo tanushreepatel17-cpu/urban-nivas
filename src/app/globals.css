@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  color-scheme: light only;
   --background: #faf7f2;
   --surface: #ffffff;
   --surface-muted: #f2ece2;
@@ -33,8 +34,10 @@
   background-size: 44px 44px;
 }
 
+html,
 body {
-  background-color: var(--background);
-  color: var(--foreground);
+  background-color: #faf7f2;
+  color: #1e1b18;
+  color-scheme: light only;
   font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
 }

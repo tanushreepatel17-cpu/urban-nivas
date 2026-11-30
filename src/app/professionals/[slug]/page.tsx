@@ -53,6 +53,7 @@ function ProfessionalProfileContent() {
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState("");
   const [reviewNotice, setReviewNotice] = useState<string | null>(null);
+  const [submittingReview, setSubmittingReview] = useState(false);
 
   useEffect(() => {
     if (!profile?.id || profile.isPreviewSample) return;
@@ -442,23 +443,31 @@ function ProfessionalProfileContent() {
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
+                if (submittingReview) return;
                 setReviewNotice(null);
-                const res = await fetch("/api/reviews", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    targetId: profile.id,
-                    rating: reviewRating,
-                    comment: reviewComment,
-                  }),
-                });
-                const data = await res.json().catch(() => ({}));
-                if (!res.ok) {
-                  setReviewNotice(data.error ?? "Sign in with OTP to submit feedback.");
-                  return;
+                setSubmittingReview(true);
+                try {
+                  const res = await fetch("/api/reviews", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      targetId: profile.id,
+                      rating: reviewRating,
+                      comment: reviewComment,
+                    }),
+                  });
+                  const data = await res.json().catch(() => ({}));
+                  if (!res.ok) {
+                    setReviewNotice(data.error ?? "Sign in with OTP to submit feedback.");
+                    return;
+                  }
+                  setReviewComment("");
+                  setReviewNotice("Feedback submitted.");
+                } catch {
+                  setReviewNotice("Network error submitting feedback.");
+                } finally {
+                  setSubmittingReview(false);
                 }
-                setReviewComment("");
-                setReviewNotice("Feedback submitted.");
               }}
               className="mt-5 flex flex-col gap-2.5 border-t border-[var(--border-warm)] pt-4 sm:flex-row"
             >
@@ -483,9 +492,10 @@ function ProfessionalProfileContent() {
               />
               <button
                 type="submit"
-                className="rounded-xl bg-[var(--espresso)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--terracotta)]"
+                disabled={submittingReview}
+                className="rounded-xl bg-[var(--espresso)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--terracotta)] disabled:opacity-60"
               >
-                Post Feedback
+                {submittingReview ? "Posting..." : "Post Feedback"}
               </button>
             </form>
           )}
