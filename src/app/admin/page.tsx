@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { CATEGORIES, CITIES } from "@/lib/marketplace";
+import { useMarketplace } from "@/components/MarketplaceContext";
 
 type AdminTab = "moderation" | "reports" | "verifications" | "users" | "taxonomy" | "audit";
 
@@ -108,6 +109,7 @@ const PREVIEW_REPORTS: ReportEntry[] = [
 ];
 
 export default function AdminModerationPage() {
+  const { refreshListings } = useMarketplace();
   const [tab, setTab] = useState<AdminTab>("moderation");
   const [queue, setQueue] = useState<QueueEntry[]>(PREVIEW_QUEUE);
   const [reports, setReports] = useState<ReportEntry[]>(PREVIEW_REPORTS);
@@ -193,6 +195,7 @@ export default function AdminModerationPage() {
           setNotice(data.error ?? "Failed to update moderation status.");
           return;
         }
+        await refreshListings();
       } catch {
         setNotice("Network error updating moderation decision.");
         return;

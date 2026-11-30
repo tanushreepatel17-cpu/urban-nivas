@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Suspense, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BellPlus, Filter, MapPin, Search, Sparkles, X } from "lucide-react";
@@ -27,11 +28,14 @@ function ExploreInner({
     selectedCity,
     setSelectedCity,
     items,
+    dataSource,
     listingsLoading,
     listingsError,
     refreshListings,
     currentUser,
   } = useMarketplace();
+  const isModerator =
+    currentUser?.roles.some((r) => r === "ADMIN" || r === "MODERATOR") ?? false;
 
   const initialCity =
     urlCity && (urlCity === "all" || CITIES.some((c) => c.slug === urlCity))
@@ -78,6 +82,18 @@ function ExploreInner({
   const handleCityChange = (nextCity: string) => {
     setCityFilter(nextCity);
     if (nextCity !== "all") setSelectedCity(nextCity);
+    setLocalityFilter(null);
+  };
+
+  const resetAllFilters = () => {
+    setTab("all");
+    setCityFilter("all");
+    setCategory("all");
+    setQuery("");
+    setRoleFilter("all");
+    setBhkFilter(null);
+    setMaxPriceFilter(null);
+    setFurnishingFilter(null);
     setLocalityFilter(null);
   };
 
@@ -419,8 +435,52 @@ function ExploreInner({
             Loading active listings...
           </div>
         ) : filtered.length === 0 ? (
-          <div className="col-span-full rounded-3xl border border-dashed border-[var(--border-warm)] bg-[var(--surface)] p-10 text-center text-sm text-[var(--muted-foreground)]">
-            No matching listings or requirements found for these filters.
+          <div className="col-span-full rounded-2xl border border-dashed border-[var(--border-warm)] bg-[var(--surface)] p-10 text-center">
+            {dataSource === "postgresql" && items.length === 0 ? (
+              <>
+                <p className="text-sm font-semibold text-[var(--foreground)]">
+                  No approved live listings published yet.
+                </p>
+                <p className="mt-1.5 text-xs text-[var(--muted-foreground)]">
+                  Submitted listings enter Moderation Queue (PENDING_MODERATION) before appearing in public search.
+                </p>
+                <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+                  {isModerator && (
+                    <Link
+                      href="/admin"
+                      className="rounded-xl bg-[var(--espresso)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--terracotta)]"
+                    >
+                      Approve Pending in Admin Console
+                    </Link>
+                  )}
+                  <Link
+                    href="/post"
+                    className="rounded-xl bg-[var(--terracotta)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--terracotta-dark)]"
+                  >
+                    Post Free Listing
+                  </Link>
+                  <Link
+                    href="/dashboard"
+                    className="rounded-xl border border-[var(--border-warm)] px-4 py-2 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--terracotta)]"
+                  >
+                    View My Dashboard
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="text-sm text-[var(--muted-foreground)]">
+                  No matching listings or requirements found for these filters.
+                </p>
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  className="mt-4 rounded-xl border border-[var(--border-warm)] bg-[var(--background)] px-4 py-2 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--terracotta)]"
+                >
+                  Reset All Filters
+                </button>
+              </>
+            )}
           </div>
         ) : (
           filtered.map((item) => (

@@ -18,7 +18,9 @@ function PostFlowContent() {
   const searchParams = useSearchParams();
   const initialFlow = (searchParams.get("flow") as ListingKind) || "PROPERTY_OFFER";
 
-  const { t, selectedCity, refreshListings } = useMarketplace();
+  const { t, selectedCity, refreshListings, currentUser } = useMarketplace();
+  const isModerator =
+    currentUser?.roles.some((r) => r === "ADMIN" || r === "MODERATOR") ?? false;
   const [flow, setFlow] = useState<ListingKind>(initialFlow);
   const [intent, setIntent] = useState<ListingIntent>(
     initialFlow.startsWith("SERVICE") ? "SERVICE" : "RENT"
@@ -220,12 +222,28 @@ function PostFlowContent() {
             Your listing was saved to PostgreSQL with status <strong>PENDING_MODERATION</strong> and will appear in public search once approved by a moderator.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
+            {isModerator && (
+              <button
+                type="button"
+                onClick={() => router.push("/admin")}
+                className="rounded-xl bg-[var(--espresso)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--terracotta)]"
+              >
+                Approve in Admin Console
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => router.push("/dashboard")}
+              className="rounded-xl bg-[var(--terracotta)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--terracotta-dark)]"
+            >
+              View in My Dashboard
+            </button>
             <button
               type="button"
               onClick={() => router.push("/explore")}
-              className="rounded-xl bg-[var(--terracotta)] px-5 py-2.5 text-sm font-semibold text-white"
+              className="rounded-xl border border-[var(--border-warm)] px-5 py-2.5 text-sm font-semibold"
             >
-              View in Marketplace & Matches
+              Browse Marketplace
             </button>
             <button
               type="button"
