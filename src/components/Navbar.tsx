@@ -10,6 +10,7 @@ import {
   MapPin,
   Menu,
   PlusCircle,
+  ShieldCheck,
   UserCheck,
   X,
 } from "lucide-react";
@@ -27,6 +28,8 @@ export function Navbar() {
     logout,
   } = useMarketplace();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const isAdminOrMod =
+    currentUser?.roles.some((r) => r === "ADMIN" || r === "MODERATOR") ?? false;
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--border-warm)]/80 bg-[#faf7f2]/88 backdrop-blur-md">
@@ -94,24 +97,36 @@ export function Navbar() {
           </button>
 
           {currentUser ? (
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-warm)] bg-white px-3 py-1.5 text-xs font-semibold">
-              <Link
-                href="/dashboard"
-                className="inline-flex items-center gap-1.5 hover:text-[var(--terracotta)]"
-                title="My Dashboard"
-              >
-                <UserCheck className="h-3.5 w-3.5 text-emerald-600" />
-                <span className="max-w-[90px] truncate">{currentUser.name}</span>
-              </Link>
-              <button
-                type="button"
-                onClick={logout}
-                title="Logout"
-                className="ml-1 text-[var(--muted-foreground)] hover:text-[var(--terracotta)]"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-              </button>
-            </div>
+            <>
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-warm)] bg-white px-3 py-1.5 text-xs font-semibold">
+                <Link
+                  href="/dashboard"
+                  className="inline-flex items-center gap-1.5 hover:text-[var(--terracotta)]"
+                  title="Publisher Dashboard"
+                >
+                  <UserCheck className="h-3.5 w-3.5 text-emerald-600" />
+                  <span className="max-w-[90px] truncate">{currentUser.name}</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={logout}
+                  title="Logout"
+                  className="ml-1 text-[var(--muted-foreground)] hover:text-[var(--terracotta)]"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              {isAdminOrMod && (
+                <Link
+                  href="/admin"
+                  className="inline-flex items-center gap-1 rounded-full border border-[var(--border-warm)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--espresso)] hover:border-[var(--terracotta)] hover:text-[var(--terracotta)] transition-colors"
+                  title="Admin Dashboard"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5 text-[var(--terracotta)]" />
+                  Admin
+                </Link>
+              )}
+            </>
           ) : (
             <Link
               href="/login"
@@ -171,13 +186,15 @@ export function Navbar() {
             <Link href="/explore?tab=requirements" onClick={() => setMobileOpen(false)}>
               {t.nav.requirements}
             </Link>
-            <Link href="/admin" onClick={() => setMobileOpen(false)}>
-              {t.nav.admin}
-            </Link>
+            {isAdminOrMod && (
+              <Link href="/admin" onClick={() => setMobileOpen(false)}>
+                Admin Dashboard
+              </Link>
+            )}
             {currentUser ? (
               <>
                 <Link href="/dashboard" onClick={() => setMobileOpen(false)}>
-                  My Dashboard
+                  Publisher Dashboard
                 </Link>
                 <button
                   type="button"

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
   BadgeCheck,
@@ -335,14 +336,22 @@ export default function AdminModerationPage() {
         <div>
           <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--terracotta)]">
             <ShieldCheck className="h-4 w-4" />
-            Admin &amp; Moderation Console ({mode === "live" ? "Live PostgreSQL" : "Starter View"})
+            Admin Dashboard ({mode === "live" ? "Live PostgreSQL" : "Starter View"})
           </span>
           <h1 className="font-editorial mt-1 text-3xl font-semibold text-[var(--espresso)]">
             Governance, Moderation &amp; Taxonomy
           </h1>
         </div>
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs text-amber-900">
-          RBAC enforced across `/api/admin/*` (`ADMIN` / `MODERATOR` role required).
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            href="/dashboard"
+            className="rounded-xl border border-[var(--border-warm)] bg-[var(--surface)] px-3.5 py-2 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--terracotta)]"
+          >
+            Switch to Publisher Dashboard →
+          </Link>
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs text-amber-900">
+            RBAC enforced (`ADMIN` / `MODERATOR`)
+          </div>
         </div>
       </div>
 

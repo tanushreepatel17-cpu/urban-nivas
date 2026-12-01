@@ -382,15 +382,72 @@ function DashboardContent() {
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-[var(--foreground)]">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--terracotta)]">
+            <UserCheck className="h-4 w-4" />
+            Publisher Dashboard
+          </span>
+          <h1 className="font-editorial mt-1 text-3xl font-semibold text-[var(--espresso)]">
             Welcome, {currentUser.name}
           </h1>
           <p className="text-xs text-[var(--muted-foreground)]">
-            {currentUser.phone} • Single two-way account (Offer & Seek)
+            {currentUser.phone} • Manage your listings, inquiries, visits, and studio profile
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/post"
+            className="rounded-xl bg-[var(--terracotta)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--terracotta-dark)]"
+          >
+            + Post Listing
+          </Link>
+          <Link
+            href="/professionals/manage"
+            className="rounded-xl border border-[var(--border-warm)] bg-[var(--surface)] px-3.5 py-2 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--terracotta)]"
+          >
+            Studio Portfolio
+          </Link>
+          {currentUser.roles.some((r) => r === "ADMIN" || r === "MODERATOR") && (
+            <Link
+              href="/admin"
+              className="rounded-xl bg-[var(--espresso)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--terracotta)]"
+            >
+              Admin Dashboard →
+            </Link>
+          )}
+        </div>
+      </div>
+
+      {/* Publisher Overview Stats */}
+      <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+        {[
+          { label: "Total Listings", value: myListings.length },
+          {
+            label: "Active Live",
+            value: myListings.filter((l) => l.rawStatus === "ACTIVE").length,
+          },
+          {
+            label: "Pending Moderation",
+            value: myListings.filter((l) => l.rawStatus === "PENDING_MODERATION").length,
+          },
+          {
+            label: "Incoming Inquiries",
+            value: incoming.filter((c) => c.status === "PENDING").length + incomingVisits.length,
+          },
+        ].map((stat) => (
+          <div
+            key={stat.label}
+            className="rounded-2xl border border-[var(--border-warm)] bg-[var(--surface)] p-4"
+          >
+            <div className="text-[11px] text-[var(--muted-foreground)]">{stat.label}</div>
+            <div className="mt-1 text-xl font-extrabold text-[var(--foreground)]">
+              {stat.value}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-6 flex flex-wrap gap-2">
           {(
             [
               { id: "listings", label: `My Listings (${myListings.length})` },
@@ -415,7 +472,6 @@ function DashboardContent() {
               {item.label}
             </button>
           ))}
-        </div>
       </div>
 
       {errorMsg && (
