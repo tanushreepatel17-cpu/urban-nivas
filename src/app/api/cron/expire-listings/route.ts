@@ -6,16 +6,22 @@ import { prisma } from "@/lib/prisma";
 /**
  * Stale-listing expiry worker endpoint (Spec Section 7 & 15).
  * Marks active listings past `expiresAt` as EXPIRED and records history.
- * Requires either matching `x-cron-secret` header or an ADMIN session.
+ * Accepts either `x-cron-secret`, `Authorization: Bearer <CRON_SECRET>` (Vercel Cron), or an ADMIN session.
  */
-export async function POST(request: Request) {
+async function runExpireListings(request: Request) {
   if (!process.env.DATABASE_URL) {
     return NextResponse.json({ error: "Database not configured." }, { status: 503 });
   }
 
   const cronSecret = process.env.CRON_SECRET;
   const providedSecret = request.headers.get("x-cron-secret");
-  const authorizedByCron = Boolean(cronSecret && providedSecret === cronSecret);
+  const authHeader = request.headers.get("authorization");
+  const bearerSecret = authHeader?.startsWith("Bearer ")
+    ? authHeader.slice("Bearer ".length)
+    : null;
+  const authorizedByCron = Boolean(
+    cronSecret && (providedSecret === cronSecret || bearerSecret === cronSecret)
+  );
 
   if (!authorizedByCron) {
     const user = await getSessionUser();
@@ -56,4 +62,12 @@ export async function POST(request: Request) {
   }, { maxWait: 10000, timeout: 15000 });
 
   return NextResponse.json({ expiredCount: ids.length });
+}
+
+export async function GET(request: Request) {
+  return runExpireListings(request);
+}
+
+export async function POST(request: Request) {
+  return runExpireListings(request);
 }

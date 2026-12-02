@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "tsc --outDir .next-test --module commonjs --moduleResolution node --esModuleInterop --target es2022 --skipLibCheck tests/marketplace.test.ts && node --test .next-test/tests/marketplace.test.js",
+    "postinstall": "prisma generate",
     "db:seed": "node --env-file=.env prisma/seed.mjs",
     "db:seed:demo": "node --env-file=.env prisma/seed-demo.mjs"
   },
