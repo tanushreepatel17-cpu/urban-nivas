@@ -106,6 +106,11 @@ export function Footer() {
                   Create Studio Profile <ArrowUpRight className="h-3 w-3" />
                 </Link>
               </li>
+              <li>
+                <Link href="/dashboard" className="hover:text-white transition-colors">
+                  Publisher Dashboard
+                </Link>
+              </li>
             </ul>
           </div>
 
@@ -139,10 +144,10 @@ export function Footer() {
           <span>© 2026 Urban Nivas • {t.tagline}</span>
           <div className="flex flex-wrap items-center gap-4">
             <Link href="/dashboard" className="hover:text-white transition-colors">
-              My Dashboard
+              Publisher Dashboard
             </Link>
             <Link href="/admin" className="hover:text-white transition-colors">
-              Moderation Console
+              Admin Dashboard
             </Link>
             <Link href="/login" className="hover:text-white transition-colors">
               Mobile OTP Sign In
