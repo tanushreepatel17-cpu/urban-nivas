@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import {
   Building2,
+  Heart,
   Languages,
   LogIn,
   LogOut,
@@ -25,6 +26,7 @@ export function Navbar() {
     selectedCity,
     setSelectedCity,
     currentUser,
+    wishlistIds,
     logout,
   } = useMarketplace();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -95,6 +97,26 @@ export function Navbar() {
             <Languages className="h-3.5 w-3.5 text-[var(--terracotta)]" />
             {locale === "en" ? "हिंदी" : "EN"}
           </button>
+
+          <Link
+            href="/wishlist"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-warm)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--terracotta)] transition-colors"
+            title="User & Visitor Wishlist Dashboard"
+          >
+            <Heart
+              className={`h-3.5 w-3.5 ${
+                wishlistIds.length > 0
+                  ? "fill-[var(--terracotta)] text-[var(--terracotta)]"
+                  : "text-[var(--terracotta)]"
+              }`}
+            />
+            <span>Wishlist</span>
+            {wishlistIds.length > 0 && (
+              <span className="rounded-full bg-[var(--terracotta)] px-1.5 py-0.5 text-[10px] leading-none text-white">
+                {wishlistIds.length}
+              </span>
+            )}
+          </Link>
 
           {currentUser ? (
             <>
@@ -185,6 +207,9 @@ export function Navbar() {
             </Link>
             <Link href="/explore?tab=requirements" onClick={() => setMobileOpen(false)}>
               {t.nav.requirements}
+            </Link>
+            <Link href="/wishlist" onClick={() => setMobileOpen(false)}>
+              User Wishlist Dashboard ({wishlistIds.length})
             </Link>
             {isAdminOrMod && (
               <Link href="/admin" onClick={() => setMobileOpen(false)}>

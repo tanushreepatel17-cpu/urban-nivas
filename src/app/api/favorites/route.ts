@@ -40,6 +40,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "listingId is required." }, { status: 400 });
   }
 
+  const listingExists = await prisma.listing.findUnique({
+    where: { id: listingId },
+    select: { id: true },
+  });
+  if (!listingExists) {
+    return NextResponse.json({ error: "Listing not found." }, { status: 404 });
+  }
+
   const existing = await prisma.favorite.findUnique({
     where: { userId_listingId: { userId: user.id, listingId } },
   });

@@ -38,7 +38,7 @@ interface QuotationEntry {
 function ListingDetailContent() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const { items, currentUser } = useMarketplace();
+  const { items, currentUser, wishlistIds, toggleWishlist, recordRecentView } = useMarketplace();
 
   const listingId = params?.id ?? "";
   const localMatch = items.find((i) => i.id === listingId) ?? null;
@@ -46,7 +46,7 @@ function ListingDetailContent() {
   const [item, setItem] = useState<MarketplaceItem | null>(localMatch);
   const [isOwner, setIsOwner] = useState(false);
   const [loading, setLoading] = useState(!localMatch);
-  const [favorited, setFavorited] = useState(false);
+  const favorited = Boolean(item && wishlistIds.includes(item.id));
   const [notice, setNotice] = useState<string | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
   const [activeMediaIndex, setActiveMediaIndex] = useState(0);
@@ -63,6 +63,11 @@ function ListingDetailContent() {
   const [quoteScope, setQuoteScope] = useState("");
   const [visitDate, setVisitDate] = useState("2026-12-02");
   const [visitTime, setVisitTime] = useState("11:00");
+
+  useEffect(() => {
+    if (!listingId) return;
+    recordRecentView(listingId);
+  }, [listingId, recordRecentView]);
 
   useEffect(() => {
     if (!listingId) return;
@@ -195,31 +200,20 @@ function ListingDetailContent() {
   };
 
   const handleToggleFavorite = async () => {
-    if (actionBusy) return;
+    if (actionBusy || !item) return;
     setNotice(null);
-    if (item.isPreviewSample || item.id.startsWith("local-")) {
-      setNotice("Preview listing: connect PostgreSQL and sign in with OTP to save favorites across sessions.");
-      return;
-    }
     setActionBusy(true);
     try {
-      const res = await fetch("/api/favorites", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ listingId: item.id }),
-      });
-      if (res.status === 401) {
-        router.push("/login");
-        return;
-      }
-      if (res.ok) {
-        const data = await res.json();
-        setFavorited(Boolean(data.favorited));
+      const saved = await toggleWishlist(item.id);
+      if (saved) {
+        setNotice(
+          currentUser && !item.isPreviewSample
+            ? "Saved to your Wishlist and synced with your account."
+            : "Saved to your Wishlist (/wishlist)."
+        );
       } else {
-        setNotice("Unable to update favorites right now.");
+        setNotice("Removed from your Wishlist.");
       }
-    } catch {
-      setNotice("Network error updating favorites.");
     } finally {
       setActionBusy(false);
     }

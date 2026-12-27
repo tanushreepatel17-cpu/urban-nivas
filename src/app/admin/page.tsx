@@ -344,6 +344,12 @@ export default function AdminModerationPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
+            href="/wishlist"
+            className="rounded-xl border border-[var(--border-warm)] bg-[var(--surface)] px-3.5 py-2 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--terracotta)]"
+          >
+            User Wishlist →
+          </Link>
+          <Link
             href="/dashboard"
             className="rounded-xl border border-[var(--border-warm)] bg-[var(--surface)] px-3.5 py-2 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--terracotta)]"
           >

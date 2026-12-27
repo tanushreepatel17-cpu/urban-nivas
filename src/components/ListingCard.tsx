@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   BadgeCheck,
   Clock,
+  Heart,
   Lock,
   MapPin,
   MessageSquare,
@@ -39,8 +40,9 @@ export function ListingCard({
   item: MarketplaceItem;
   allItems: MarketplaceItem[];
 }) {
-  const { compareIds, toggleCompare } = useMarketplace();
+  const { compareIds, toggleCompare, wishlistIds, toggleWishlist } = useMarketplace();
   const isComparing = compareIds.includes(item.id);
+  const isWishlisted = wishlistIds.includes(item.id);
   const [contactRequested, setContactRequested] = useState(false);
   const [contactNotice, setContactNotice] = useState<string | null>(null);
   const [showMatches, setShowMatches] = useState(false);
@@ -83,36 +85,68 @@ export function ListingCard({
     <article className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-warm)] bg-[var(--surface)] shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-[#cbb89d] hover:shadow-md">
       <div>
         {item.coverImage ? (
-          <Link href={`/listings/${item.id}`} className="relative block h-48 w-full overflow-hidden bg-[var(--surface-muted)]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={item.coverImage}
-              alt={item.title}
-              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15" />
-            <div className="absolute left-3.5 top-3.5 flex flex-wrap gap-1.5">
+          <div className="relative h-48 w-full overflow-hidden bg-[var(--surface-muted)]">
+            <Link href={`/listings/${item.id}`} className="block h-full w-full">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={item.coverImage}
+                alt={item.title}
+                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15" />
+            </Link>
+            <div className="pointer-events-none absolute left-3.5 top-3.5 flex flex-wrap gap-1.5">
               <span className="rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--espresso)] shadow-sm backdrop-blur">
                 {KIND_LABELS[item.kind]} • {item.intent}
               </span>
+              {item.isPreviewSample && (
+                <span className="rounded-full bg-amber-100/95 px-2 py-0.5 text-[10px] font-semibold text-amber-900">
+                  Preview
+                </span>
+              )}
             </div>
-            <span className="absolute bottom-3 left-3.5 rounded-full bg-black/65 px-2.5 py-0.5 text-[11px] font-medium text-white backdrop-blur">
+            <button
+              type="button"
+              onClick={() => void toggleWishlist(item.id)}
+              aria-label={isWishlisted ? "Remove from Wishlist" : "Save to Wishlist"}
+              aria-pressed={isWishlisted}
+              title={isWishlisted ? "Remove from Wishlist" : "Save to Wishlist"}
+              className={`absolute right-3.5 top-3.5 inline-flex h-8 w-8 items-center justify-center rounded-full border shadow-sm backdrop-blur transition-colors ${
+                isWishlisted
+                  ? "border-[var(--terracotta)] bg-[var(--terracotta)] text-white"
+                  : "border-white/60 bg-white/90 text-[var(--espresso)] hover:border-[var(--terracotta)] hover:text-[var(--terracotta)]"
+              }`}
+            >
+              <Heart className={`h-4 w-4 ${isWishlisted ? "fill-current" : ""}`} />
+            </button>
+            <span className="pointer-events-none absolute bottom-3 left-3.5 rounded-full bg-black/65 px-2.5 py-0.5 text-[11px] font-medium text-white backdrop-blur">
               {ROLE_LABELS[item.advertiserRole]}
             </span>
-            {item.isPreviewSample && (
-              <span className="absolute right-3.5 top-3.5 rounded-full bg-amber-100/95 px-2 py-0.5 text-[10px] font-semibold text-amber-900">
-                Preview
-              </span>
-            )}
-          </Link>
+          </div>
         ) : (
-          <div className="flex items-center justify-between border-b border-[var(--border-warm)] bg-[#f7f2ea] px-5 py-3">
+          <div className="flex items-center justify-between gap-2 border-b border-[var(--border-warm)] bg-[#f7f2ea] px-5 py-3">
             <span className="inline-flex items-center rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[var(--espresso)] border border-[var(--border-warm)]">
               {KIND_LABELS[item.kind]} • {item.intent}
             </span>
-            <span className="text-[11px] font-semibold text-[var(--terracotta)]">
-              {ROLE_LABELS[item.advertiserRole]}
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-semibold text-[var(--terracotta)]">
+                {ROLE_LABELS[item.advertiserRole]}
+              </span>
+              <button
+                type="button"
+                onClick={() => void toggleWishlist(item.id)}
+                aria-label={isWishlisted ? "Remove from Wishlist" : "Save to Wishlist"}
+                aria-pressed={isWishlisted}
+                title={isWishlisted ? "Remove from Wishlist" : "Save to Wishlist"}
+                className={`inline-flex h-7 w-7 items-center justify-center rounded-full border transition-colors ${
+                  isWishlisted
+                    ? "border-[var(--terracotta)] bg-[var(--terracotta)] text-white"
+                    : "border-[var(--border-warm)] bg-white text-[var(--espresso)] hover:border-[var(--terracotta)] hover:text-[var(--terracotta)]"
+                }`}
+              >
+                <Heart className={`h-3.5 w-3.5 ${isWishlisted ? "fill-current" : ""}`} />
+              </button>
+            </div>
           </div>
         )}
 

@@ -107,6 +107,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/wishlist" className="hover:text-white transition-colors">
+                  User Wishlist Dashboard
+                </Link>
+              </li>
+              <li>
                 <Link href="/dashboard" className="hover:text-white transition-colors">
                   Publisher Dashboard
                 </Link>
@@ -143,6 +148,9 @@ export function Footer() {
         <div className="mt-8 flex flex-col items-start justify-between gap-3 text-[11px] text-stone-400 sm:flex-row sm:items-center">
           <span>© 2026 Urban Nivas • {t.tagline}</span>
           <div className="flex flex-wrap items-center gap-4">
+            <Link href="/wishlist" className="hover:text-white transition-colors">
+              User Wishlist Dashboard
+            </Link>
             <Link href="/dashboard" className="hover:text-white transition-colors">
               Publisher Dashboard
             </Link>

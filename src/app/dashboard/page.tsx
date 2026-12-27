@@ -407,6 +407,12 @@ function DashboardContent() {
           >
             Studio Portfolio
           </Link>
+          <Link
+            href="/wishlist"
+            className="rounded-xl border border-[var(--border-warm)] bg-[var(--surface)] px-3.5 py-2 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--terracotta)]"
+          >
+            User Wishlist →
+          </Link>
           {currentUser.roles.some((r) => r === "ADMIN" || r === "MODERATOR") && (
             <Link
               href="/admin"
