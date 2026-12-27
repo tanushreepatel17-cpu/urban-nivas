@@ -173,65 +173,65 @@ function WishlistDashboardContent() {
     currentUser?.roles.some((r) => r === "ADMIN" || r === "MODERATOR") ?? false;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--terracotta)]">
-            <Heart className="h-4 w-4 fill-[var(--terracotta)] text-[var(--terracotta)]" />
-            User &amp; Visitor Dashboard
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--terracotta)]">
+            <Heart className="h-3.5 w-3.5 fill-[var(--terracotta)] text-[var(--terracotta)]" />
+            User Wishlist
           </span>
-          <h1 className="font-editorial mt-1 text-3xl font-semibold text-[var(--espresso)]">
-            {currentUser ? `${currentUser.name}'s Wishlist & Activity` : "My Wishlist & Browsing"}
+          <h1 className="font-editorial mt-0.5 text-2xl font-semibold text-[var(--espresso)] sm:text-3xl">
+            {currentUser ? `${currentUser.name}'s Saved Items` : "Saved Properties & Activity"}
           </h1>
           <p className="mt-1 text-xs text-[var(--muted-foreground)]">
-            Browse properties &amp; studios across cities, shortlist favourites, track recently viewed listings, and compare options side by side.
+            Shortlisted listings, recently viewed items, and properties queued for comparison.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/explore"
-            className="rounded-xl bg-[var(--terracotta)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--terracotta-dark)]"
+            className="rounded-lg bg-[var(--terracotta)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--terracotta-dark)]"
           >
-            Browse Marketplace
+            Browse Listings
           </Link>
           <Link
             href="/dashboard"
-            className="rounded-xl border border-[var(--border-warm)] bg-[var(--surface)] px-3.5 py-2 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--terracotta)]"
+            className="rounded-lg border border-[var(--border-warm)] bg-[var(--surface)] px-3.5 py-2 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--terracotta)]"
           >
-            Publisher Dashboard →
+            Publisher Dashboard
           </Link>
           {isAdminOrMod && (
             <Link
               href="/admin"
-              className="rounded-xl bg-[var(--espresso)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--terracotta)]"
+              className="rounded-lg bg-[var(--espresso)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--terracotta)]"
             >
-              Admin Dashboard →
+              Admin
             </Link>
           )}
         </div>
       </div>
 
       {/* Sync / Account Banner */}
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-warm)] bg-[var(--surface)] px-4 py-3 text-xs">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-warm)] bg-[var(--surface)] px-4 py-2.5 text-xs">
         {currentUser ? (
           <div className="flex items-center gap-2 text-[var(--foreground)]">
-            <Sparkles className="h-4 w-4 text-emerald-600" />
+            <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
             <span>
-              Signed in as <strong>{currentUser.name}</strong> ({currentUser.phone}) — database wishlist and private inquiries are active.
+              Signed in as <strong>{currentUser.name}</strong> ({currentUser.phone}) — synced with your account.
             </span>
           </div>
         ) : (
           <>
-            <div className="text-[var(--muted-foreground)]">
-              <strong className="text-[var(--foreground)]">Visitor Wishlist Mode:</strong> Items you heart anywhere on Urban Nivas are saved automatically in this browser. Sign in with Mobile OTP to sync across devices and message owners.
-            </div>
+            <span className="text-[var(--muted-foreground)]">
+              Saved on this browser. Sign in to sync across devices and message owners.
+            </span>
             <Link
               href="/login"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-warm)] bg-white px-3.5 py-1.5 font-semibold text-[var(--espresso)] hover:border-[var(--terracotta)]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-warm)] bg-white px-3 py-1 font-semibold text-[var(--espresso)] hover:border-[var(--terracotta)]"
             >
               <LogIn className="h-3.5 w-3.5 text-[var(--terracotta)]" />
-              Sign In
+              Login
             </Link>
           </>
         )}

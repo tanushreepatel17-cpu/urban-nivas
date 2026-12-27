@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BookOpen, Calculator, Compass, Layers } from "lucide-react";
+import { Calculator, Compass, Layers } from "lucide-react";
 
 const GUIDE_CARDS = [
   {
@@ -41,35 +41,28 @@ export function HomeownerGuidesSection() {
   const maxCost = areaSqft * activeRate.max;
 
   return (
-    <section className="mx-auto max-w-7xl px-4 pt-20 sm:px-6">
-      <div className="grid gap-8 lg:grid-cols-12 lg:items-stretch">
-        {/* Left: Neutral Educational Guides */}
-        <div className="lg:col-span-7 flex flex-col justify-between rounded-[2rem] border border-[var(--border-warm)] bg-[var(--surface)] p-6 shadow-sm sm:p-8">
+    <section className="mx-auto max-w-7xl px-4 pt-12 sm:px-6">
+      <div className="grid gap-6 lg:grid-cols-12 lg:items-stretch">
+        {/* Left: Homeowner Guides */}
+        <div className="lg:col-span-7 flex flex-col justify-between rounded-2xl border border-[var(--border-warm)] bg-[var(--surface)] p-5 shadow-xs sm:p-6">
           <div>
-            <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--terracotta)]">
-              <BookOpen className="h-3.5 w-3.5" />
-              Neutral Homeowner Resources
-            </div>
-            <h2 className="font-editorial mt-2 text-3xl font-semibold text-[var(--espresso)] sm:text-4xl">
-              Practical Guides Before You Deal
+            <h2 className="font-editorial text-2xl font-semibold text-[var(--espresso)] sm:text-3xl">
+              Checklists Before You Deal
             </h2>
-            <p className="mt-2 text-xs leading-relaxed text-[var(--muted-foreground)] sm:text-sm">
-              Educational checklists to help owners, tenants, and homeowners evaluate properties and independent quotes with clarity.
-            </p>
 
-            <div className="mt-6 space-y-3.5">
+            <div className="mt-4 space-y-3">
               {GUIDE_CARDS.map((guide) => (
                 <div
                   key={guide.title}
-                  className="group rounded-2xl border border-[var(--border-warm)] bg-[var(--background)] p-4 transition-colors hover:border-[#cbb89d]"
+                  className="rounded-xl border border-[var(--border-warm)] bg-[var(--background)] p-3.5"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--brass)]">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--terracotta)]">
                       {guide.tag}
                     </span>
-                    <Compass className="h-3.5 w-3.5 text-[var(--muted-foreground)] group-hover:text-[var(--terracotta)]" />
+                    <Compass className="h-3.5 w-3.5 text-[var(--muted-foreground)]" />
                   </div>
-                  <h3 className="font-editorial mt-1 text-xl font-semibold text-[var(--espresso)]">
+                  <h3 className="mt-1 text-sm font-bold text-[var(--espresso)]">
                     {guide.title}
                   </h3>
                   <p className="mt-1 text-xs leading-relaxed text-[var(--muted-foreground)]">
@@ -81,18 +74,15 @@ export function HomeownerGuidesSection() {
           </div>
         </div>
 
-        {/* Right: Interactive Indicative Renovation Cost Estimator */}
-        <div className="lg:col-span-5 flex flex-col justify-between rounded-[2rem] border border-[#322b25] bg-[#1e1b18] p-6 text-[#faf7f2] shadow-lg sm:p-8">
+        {/* Right: Renovation Cost Estimator */}
+        <div className="lg:col-span-5 flex flex-col justify-between rounded-2xl border border-[#322b25] bg-[#1e1b18] p-5 text-[#faf7f2] shadow-sm sm:p-6">
           <div>
-            <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#d6a972]">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#d6a972]">
               <Calculator className="h-3.5 w-3.5" />
-              Indicative Planning Tool
+              Renovation Budget Estimator
             </div>
-            <h2 className="font-editorial mt-2 text-3xl font-semibold text-white">
-              Interior &amp; Renovation Estimator
-            </h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-stone-300">
-              Estimate a rough planning range before requesting itemized quotations from independent studios.
+            <p className="mt-1 text-xs text-stone-300">
+              Rough planning range before requesting itemized studio quotes.
             </p>
 
             <div className="mt-6 space-y-5">

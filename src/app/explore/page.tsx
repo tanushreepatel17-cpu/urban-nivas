@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Suspense, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { BellPlus, Filter, MapPin, Search, Sparkles, X } from "lucide-react";
+import { BellPlus, Filter, MapPin, Search, X } from "lucide-react";
 import { CATEGORIES, CITIES, MarketplaceItem } from "@/lib/marketplace";
 import { parseNaturalLanguageSearch } from "@/lib/nl-search";
 import { useMarketplace } from "@/components/MarketplaceContext";
@@ -144,7 +144,6 @@ function ExploreInner({
 
   // If the user explicitly typed another city name in the search box, respect it immediately
   const effectiveCitySlug = extractedHints.citySlug ?? cityFilter;
-  const effectiveCityObj = CITIES.find((c) => c.slug === effectiveCitySlug);
 
   const filtered = items.filter((item: MarketplaceItem) => {
     if (effectiveCitySlug !== "all" && item.citySlug !== effectiveCitySlug) return false;
@@ -207,27 +206,24 @@ function ExploreInner({
   const activeCityName = activeCityObj?.name ?? "your city";
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
-          <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--terracotta)]">
-            Hyperlocal Discovery • {effectiveCitySlug === "all" ? "All Cities" : effectiveCityObj?.name ?? effectiveCitySlug}
-          </span>
-          <h1 className="font-editorial mt-1 text-3xl font-semibold text-[var(--espresso)] sm:text-4xl">
-            Explore Marketplace
+          <h1 className="font-editorial text-2xl font-semibold text-[var(--espresso)] sm:text-3xl">
+            Explore {effectiveCitySlug === "all" ? "All Cities" : activeCityName}
           </h1>
-          <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-            Search in plain English or Hinglish (e.g. &ldquo;{activeCityName} {sampleLocalityHint} room under 10k&rdquo;) and adjust extracted filters anytime.
+          <p className="mt-1 text-xs text-[var(--muted-foreground)] sm:text-sm">
+            Try &ldquo;{activeCityName} {sampleLocalityHint} room under 10k&rdquo; or use filters below.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           {(["all", "buy", "rent", "services", "requirements"] as ExploreTab[]).map((tKey) => (
             <button
               key={tKey}
               type="button"
               onClick={() => setTab(tKey)}
-              className={`rounded-full px-4 py-2 text-xs font-semibold capitalize transition-colors ${
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold capitalize transition-colors ${
                 tab === tKey
                   ? "bg-[var(--espresso)] text-white"
                   : "border border-[var(--border-warm)] bg-[var(--surface)] text-[var(--foreground)] hover:border-[var(--terracotta)]"
@@ -240,7 +236,7 @@ function ExploreInner({
       </div>
 
       {/* Filters bar */}
-      <div className="mt-6 grid gap-3 rounded-3xl border border-[var(--border-warm)] bg-[var(--surface)] p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-5">
+      <div className="mt-5 grid gap-2.5 rounded-xl border border-[var(--border-warm)] bg-[var(--surface)] p-3.5 shadow-2xs sm:grid-cols-2 lg:grid-cols-5">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted-foreground)]" />
           <input
@@ -248,14 +244,14 @@ function ExploreInner({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={`Search ${sampleLocalityHint}, room, 2 BHK...`}
-            className="w-full rounded-2xl border border-[var(--border-warm)] bg-[var(--background)] py-2.5 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--terracotta)]"
+            className="w-full rounded-lg border border-[var(--border-warm)] bg-[var(--background)] py-2 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--terracotta)]"
           />
         </div>
 
         <select
           value={cityFilter}
           onChange={(e) => handleCityChange(e.target.value)}
-          className="rounded-2xl border border-[var(--border-warm)] bg-[var(--background)] px-3 py-2.5 text-sm"
+          className="rounded-lg border border-[var(--border-warm)] bg-[var(--background)] px-3 py-2 text-sm"
         >
           <option value="all">All Cities</option>
           {CITIES.map((c) => (
@@ -272,7 +268,7 @@ function ExploreInner({
             onChange={(e) =>
               setLocalityFilter(e.target.value === "all" ? null : e.target.value)
             }
-            className="w-full rounded-2xl border border-[var(--border-warm)] bg-[var(--background)] px-3 py-2.5 text-sm"
+            className="w-full rounded-lg border border-[var(--border-warm)] bg-[var(--background)] px-3 py-2 text-sm"
           >
             <option value="all">All Localities</option>
             {availableLocalities.map((loc) => (
@@ -286,7 +282,7 @@ function ExploreInner({
         <select
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          className="rounded-2xl border border-[var(--border-warm)] bg-[var(--background)] px-3 py-2.5 text-sm"
+          className="rounded-lg border border-[var(--border-warm)] bg-[var(--background)] px-3 py-2 text-sm"
         >
           <option value="all">All Categories</option>
           {CATEGORIES.map((cat) => (
@@ -301,7 +297,7 @@ function ExploreInner({
           <select
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}
-            className="w-full rounded-2xl border border-[var(--border-warm)] bg-[var(--background)] px-3 py-2.5 text-sm"
+            className="w-full rounded-lg border border-[var(--border-warm)] bg-[var(--background)] px-3 py-2 text-sm"
           >
             <option value="all">All Poster Types</option>
             <option value="OWNER">Owner Only</option>
@@ -314,11 +310,10 @@ function ExploreInner({
 
       {/* Explainable Natural-Language Filter Extraction & Active Overrides */}
       {(hasDetectedHints || bhkFilter || maxPriceFilter || furnishingFilter || localityFilter) && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-warm)] bg-[#f7f2ea] px-4 py-3 text-xs">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-warm)] bg-[#f7f2ea] px-3.5 py-2.5 text-xs">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 font-semibold text-[var(--terracotta)]">
-              <Sparkles className="h-3.5 w-3.5" />
-              Extracted Filters:
+            <span className="font-semibold text-[var(--terracotta)]">
+              Detected:
             </span>
             {extractedHints.cityName && (
               <span className="rounded-full bg-white px-2.5 py-0.5 border border-[var(--border-warm)]">

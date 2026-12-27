@@ -10,25 +10,24 @@ export function Footer() {
 
   return (
     <footer className="mt-auto border-t border-[#2d2621] bg-[#171412] text-[#ede6dc]">
-      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
-        {/* Top Row: Brand & Editorial Tagline */}
-        <div className="grid gap-10 border-b border-white/10 pb-12 md:grid-cols-12">
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+        <div className="grid gap-8 border-b border-white/10 pb-8 md:grid-cols-12">
           <div className="md:col-span-4">
             <Link href="/" className="inline-flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--terracotta)] text-white shadow-sm">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--terracotta)] text-white">
                 <Building2 className="h-5 w-5" />
               </span>
               <div>
-                <span className="block text-lg font-bold tracking-tight text-white">
+                <span className="block text-base font-bold tracking-tight text-white">
                   {t.brand}
                 </span>
-                <span className="block text-xs font-medium text-[#d6a972]">
+                <span className="block text-[11px] font-medium text-[#d6a972]">
                   {t.tagline}
                 </span>
               </div>
             </Link>
-            <p className="mt-4 max-w-sm text-xs leading-relaxed text-stone-400">
-              {t.positioning}. Connecting property owners, buyers, tenants, and independent home-service professionals transparently across local neighbourhoods.
+            <p className="mt-3 max-w-sm text-xs leading-relaxed text-stone-400">
+              Direct property &amp; home-service discovery across MP neighbourhoods.
             </p>
             <div className="mt-5 flex flex-wrap gap-1.5">
               {CITIES.map((city) => (
