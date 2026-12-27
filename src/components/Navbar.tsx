@@ -30,8 +30,6 @@ export function Navbar() {
     logout,
   } = useMarketplace();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const isAdminOrMod =
-    currentUser?.roles.some((r) => r === "ADMIN" || r === "MODERATOR") ?? false;
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--border-warm)]/80 bg-[#faf7f2]/88 backdrop-blur-md">
@@ -50,10 +48,7 @@ export function Navbar() {
           </div>
         </Link>
 
-        <nav className="hidden items-center gap-6 text-[13px] font-medium text-[var(--foreground)] lg:flex">
-          <Link href="/" className="hover:text-[var(--terracotta)] transition-colors">
-            {t.nav.home}
-          </Link>
+        <nav className="hidden items-center gap-5 text-[13px] font-medium text-[var(--foreground)] lg:flex">
           <Link href="/explore?tab=buy" className="hover:text-[var(--terracotta)] transition-colors">
             {t.nav.buy}
           </Link>
@@ -71,8 +66,8 @@ export function Navbar() {
           </Link>
         </nav>
 
-        <div className="hidden items-center gap-2 md:flex">
-          <div className="flex items-center gap-1.5 rounded-full border border-[var(--border-warm)] bg-white px-3 py-1.5 text-xs shadow-2xs">
+        <div className="hidden items-center gap-1.5 md:flex">
+          <div className="flex items-center gap-1 rounded-full border border-[var(--border-warm)] bg-white px-2.5 py-1.5 text-xs shadow-2xs">
             <MapPin className="h-3.5 w-3.5 text-[var(--terracotta)]" />
             <select
               aria-label={t.nav.selectCity}
@@ -91,7 +86,7 @@ export function Navbar() {
           <button
             type="button"
             onClick={() => setLocale(locale === "en" ? "hi" : "en")}
-            className="inline-flex items-center gap-1 rounded-full border border-[var(--border-warm)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--terracotta)] transition-colors"
+            className="inline-flex items-center gap-1 rounded-full border border-[var(--border-warm)] bg-white px-2.5 py-1.5 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--terracotta)] transition-colors"
             title="Switch Language"
           >
             <Languages className="h-3.5 w-3.5 text-[var(--terracotta)]" />
@@ -100,8 +95,8 @@ export function Navbar() {
 
           <Link
             href="/wishlist"
-            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-warm)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--terracotta)] transition-colors"
-            title="User & Visitor Wishlist Dashboard"
+            className="inline-flex items-center gap-1 rounded-full border border-[var(--border-warm)] bg-white px-2.5 py-1.5 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--terracotta)] transition-colors"
+            title="User Wishlist Dashboard"
           >
             <Heart
               className={`h-3.5 w-3.5 ${
@@ -118,41 +113,46 @@ export function Navbar() {
             )}
           </Link>
 
-          {currentUser ? (
-            <>
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-warm)] bg-white px-3 py-1.5 text-xs font-semibold">
-                <Link
-                  href="/dashboard"
-                  className="inline-flex items-center gap-1.5 hover:text-[var(--terracotta)]"
-                  title="Publisher Dashboard"
-                >
-                  <UserCheck className="h-3.5 w-3.5 text-emerald-600" />
-                  <span className="max-w-[90px] truncate">{currentUser.name}</span>
-                </Link>
-                <button
-                  type="button"
-                  onClick={logout}
-                  title="Logout"
-                  className="ml-1 text-[var(--muted-foreground)] hover:text-[var(--terracotta)]"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                </button>
-              </div>
-              {isAdminOrMod && (
-                <Link
-                  href="/admin"
-                  className="inline-flex items-center gap-1 rounded-full border border-[var(--border-warm)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--espresso)] hover:border-[var(--terracotta)] hover:text-[var(--terracotta)] transition-colors"
-                  title="Admin Dashboard"
-                >
-                  <ShieldCheck className="h-3.5 w-3.5 text-[var(--terracotta)]" />
-                  Admin
-                </Link>
-              )}
-            </>
-          ) : (
+          <div className="inline-flex items-center gap-1 rounded-full border border-[var(--border-warm)] bg-white px-2.5 py-1.5 text-xs font-semibold">
+            <Link
+              href="/dashboard"
+              className="inline-flex items-center gap-1 hover:text-[var(--terracotta)]"
+              title="Publisher Dashboard"
+            >
+              <UserCheck
+                className={`h-3.5 w-3.5 ${
+                  currentUser ? "text-emerald-600" : "text-[var(--terracotta)]"
+                }`}
+              />
+              <span className="max-w-[84px] truncate">
+                {currentUser ? currentUser.name : "Publisher"}
+              </span>
+            </Link>
+            {currentUser && (
+              <button
+                type="button"
+                onClick={logout}
+                title="Logout"
+                className="ml-0.5 text-[var(--muted-foreground)] hover:text-[var(--terracotta)]"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+
+          <Link
+            href="/admin"
+            className="inline-flex items-center gap-1 rounded-full border border-[var(--border-warm)] bg-white px-2.5 py-1.5 text-xs font-semibold text-[var(--espresso)] hover:border-[var(--terracotta)] hover:text-[var(--terracotta)] transition-colors"
+            title="Admin Dashboard"
+          >
+            <ShieldCheck className="h-3.5 w-3.5 text-[var(--terracotta)]" />
+            Admin
+          </Link>
+
+          {!currentUser && (
             <Link
               href="/login"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-warm)] bg-white px-3.5 py-1.5 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--terracotta)] transition-colors"
+              className="inline-flex items-center gap-1 rounded-full border border-[var(--border-warm)] bg-white px-2.5 py-1.5 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--terracotta)] transition-colors"
             >
               <LogIn className="h-3.5 w-3.5 text-[var(--terracotta)]" />
               Login
@@ -161,7 +161,7 @@ export function Navbar() {
 
           <Link
             href="/post"
-            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--espresso)] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[var(--terracotta)] transition-colors"
+            className="inline-flex items-center gap-1 rounded-full bg-[var(--espresso)] px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-[var(--terracotta)] transition-colors"
           >
             <PlusCircle className="h-3.5 w-3.5" />
             {t.nav.postFreeAd}
@@ -211,27 +211,23 @@ export function Navbar() {
             <Link href="/wishlist" onClick={() => setMobileOpen(false)}>
               User Wishlist Dashboard ({wishlistIds.length})
             </Link>
-            {isAdminOrMod && (
-              <Link href="/admin" onClick={() => setMobileOpen(false)}>
-                Admin Dashboard
-              </Link>
-            )}
+            <Link href="/dashboard" onClick={() => setMobileOpen(false)}>
+              Publisher Dashboard
+            </Link>
+            <Link href="/admin" onClick={() => setMobileOpen(false)}>
+              Admin Dashboard
+            </Link>
             {currentUser ? (
-              <>
-                <Link href="/dashboard" onClick={() => setMobileOpen(false)}>
-                  Publisher Dashboard
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => {
-                    logout();
-                    setMobileOpen(false);
-                  }}
-                  className="text-left text-[var(--terracotta)]"
-                >
-                  Logout ({currentUser.name})
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={() => {
+                  logout();
+                  setMobileOpen(false);
+                }}
+                className="text-left text-[var(--terracotta)]"
+              >
+                Logout ({currentUser.name})
+              </button>
             ) : (
               <Link href="/login" onClick={() => setMobileOpen(false)}>
                 Login with Mobile OTP

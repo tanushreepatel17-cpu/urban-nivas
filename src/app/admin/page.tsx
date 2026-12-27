@@ -368,8 +368,16 @@ export default function AdminModerationPage() {
       )}
 
       {mode === "unauthorized" && (
-        <div className="mt-6 rounded-2xl border border-[var(--border-warm)] bg-[var(--surface)] p-6 text-sm text-[var(--muted-foreground)]">
-          Sign in with an account holding `ADMIN` or `MODERATOR` role in `user_roles` to review live moderation items and reports.
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--border-warm)] bg-[var(--surface)] p-6 text-sm text-[var(--muted-foreground)]">
+          <span>
+            Sign in with an account holding `ADMIN` or `MODERATOR` role to review live moderation items and reports.
+          </span>
+          <Link
+            href="/login"
+            className="rounded-xl bg-[var(--terracotta)] px-5 py-2 text-xs font-semibold text-white hover:bg-[var(--terracotta-dark)]"
+          >
+            Login with Mobile OTP
+          </Link>
         </div>
       )}
 
